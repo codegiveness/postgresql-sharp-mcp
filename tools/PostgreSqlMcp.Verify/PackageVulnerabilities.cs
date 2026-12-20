@@ -170,8 +170,9 @@ internal static class PackageVulnerabilities
             $"Package artifact {Path.GetFileName(archive)} contains an unsafe path.");
         string root = Path.GetFullPath(destination);
         string target = Path.GetFullPath(Path.Combine(root, name));
-        Check.That(target == root || target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal),
-            $"Package artifact {Path.GetFileName(archive)} contains a path outside the extraction directory.");
+        // An inline StartsWith guard (not Check.That) so CodeQL's cs/zipslip sees the containment check.
+        if (target != root && !target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            throw new VerificationException($"Package artifact {Path.GetFileName(archive)} contains a path outside the extraction directory.");
         return target;
     }
 }
