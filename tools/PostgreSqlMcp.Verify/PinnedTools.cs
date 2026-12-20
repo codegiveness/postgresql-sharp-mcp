@@ -21,14 +21,14 @@ internal static class PinnedTools
     [
         new("gitleaks", "8.30.1", "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz",
             "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb", "gitleaks"),
-        new("trivy", "0.76.1", "https://github.com/aquasecurity/trivy/releases/download/v0.76.1/trivy_0.76.1_Linux-64bit.tar.gz",
-            "c7cbe3137fb8a48a17574bede3dd6beb16742d1e9772929940fc90082c39d9c0", "trivy"),
-        new("zizmor", "1.32.0", "https://github.com/zizmorcore/zizmor/releases/download/v1.32.0/zizmor-x86_64-unknown-linux-gnu.tar.gz",
-            "bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b", "zizmor"),
+        new("trivy", "0.77.0", "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz",
+            "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6", "trivy"),
+        new("zizmor", "1.33.1", "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz",
+            "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43", "zizmor"),
         new("actionlint", "1.7.12", "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz",
             "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8", "actionlint"),
-        new("shellcheck", "0.11.0", "https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.gz",
-            "b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6", "shellcheck-v0.11.0/shellcheck")
+        new("shellcheck", "0.12.0", "https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.gz",
+            "11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e", "shellcheck-v0.12.0/shellcheck")
     ];
 
     public static string Usage => $"install-tool <{string.Join('|', All.Select(tool => tool.Name))}> --output directory";

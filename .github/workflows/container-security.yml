@@ -25,8 +25,8 @@ jobs:
       - name: Build the repository verifier
         run: dotnet build tools/PostgreSqlMcp.Verify -c Release -p:RestoreLockedMode=true --nologo
       - name: Install checksum-verified Trivy
-        # Version, URL and SHA-256 are pinned in tools/PostgreSqlMcp.Verify/PinnedTools.cs (official v0.76.1
-        # release and trivy_0.76.1_checksums.txt); no install script, and a mismatch fails closed.
+        # Version, URL and SHA-256 are pinned in tools/PostgreSqlMcp.Verify/PinnedTools.cs (official v0.77.0
+        # release and trivy_0.77.0_checksums.txt); no install script, and a mismatch fails closed.
         run: |
           dotnet run --project tools/PostgreSqlMcp.Verify -c Release --no-build -- install-tool trivy --output "$RUNNER_TEMP/trivy-bin"
           "$RUNNER_TEMP/trivy-bin/trivy" --version
