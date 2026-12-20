@@ -15,7 +15,7 @@ internal static class PackageBuilder
     private static readonly string[] Notices = ["LICENSE", "THIRD-PARTY-NOTICES.md"];
     private static readonly string[] ServerProjects = ["PostgreSqlMcp", "PostgreSqlMcp.Core", "PostgreSqlMcp.Tools"];
     private static readonly string[] SourceDirectories = ["src", "npm", "tools"];
-    private static readonly string[] RootFiles = [".editorconfig", "Directory.Build.props", "Directory.Packages.props", "global.json"];
+    private static readonly string[] RootFiles = [".editorconfig", "Directory.Build.props", "Directory.Packages.props", "global.json", "nuget.config"];
     private const string InstallerName = "PostgreSqlMcp.NpmInstall";
     // NuGet otherwise stamps every .nupkg entry with the wall clock. 1980-01-01 is the earliest ZIP time, matching the release archives;
     // the explicit property also wins over a SOURCE_DATE_EPOCH inherited from the environment.

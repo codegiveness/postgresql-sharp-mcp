@@ -407,8 +407,9 @@ public sealed class ServerOptionsTests
     [InlineData("""{"a":"Host=h.example.test"}""", "Each target requires an explicit Host and Database.")]
     [InlineData("""{"a":"Database=d"}""", "Each target requires an explicit Host and Database.")]
     [InlineData("""{"a":null}""", "Each target requires an explicit Host and Database.")]
-    [InlineData("""{"a":"Host=h.example.test;Database=d;No Reset On Close=true"}""", "No Reset On Close and Multiplexing are not supported.")]
-    [InlineData("""{"a":"Host=h.example.test;Database=d;Multiplexing=true"}""", "No Reset On Close and Multiplexing are not supported.")]
+    [InlineData("""{"a":"Host=h.example.test;Database=d;No Reset On Close=true"}""", "No Reset On Close is not supported.")]
+    // Npgsql 11 removed multiplexing, so the keyword no longer parses.
+    [InlineData("""{"a":"Host=h.example.test;Database=d;Multiplexing=true"}""", "Invalid targets configuration. Check JSON, file access and Npgsql connection-string syntax.")]
     [InlineData("""{"a":1}""", "Invalid targets configuration. Check JSON, file access and Npgsql connection-string syntax.")]
     [InlineData("""{"a":""", "Invalid targets configuration. Check JSON, file access and Npgsql connection-string syntax.")]
     [InlineData("""not json""", "Invalid targets configuration. Check JSON, file access and Npgsql connection-string syntax.")]

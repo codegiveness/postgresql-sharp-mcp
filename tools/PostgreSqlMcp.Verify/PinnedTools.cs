@@ -21,14 +21,14 @@ internal static class PinnedTools
     [
         new("gitleaks", "8.30.1", "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz",
             "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb", "gitleaks"),
-        new("trivy", "0.76.1", "https://github.com/aquasecurity/trivy/releases/download/v0.76.1/trivy_0.76.1_Linux-64bit.tar.gz",
-            "c7cbe3137fb8a48a17574bede3dd6beb16742d1e9772929940fc90082c39d9c0", "trivy"),
-        new("zizmor", "1.32.0", "https://github.com/zizmorcore/zizmor/releases/download/v1.32.0/zizmor-x86_64-unknown-linux-gnu.tar.gz",
-            "bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b", "zizmor"),
+        new("trivy", "0.77.0", "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz",
+            "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6", "trivy"),
+        new("zizmor", "1.33.1", "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz",
+            "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43", "zizmor"),
         new("actionlint", "1.7.12", "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz",
             "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8", "actionlint"),
-        new("shellcheck", "0.11.0", "https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.gz",
-            "b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6", "shellcheck-v0.11.0/shellcheck")
+        new("shellcheck", "0.12.0", "https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.gz",
+            "11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e", "shellcheck-v0.12.0/shellcheck")
     ];
 
     public static string Usage => $"install-tool <{string.Join('|', All.Select(tool => tool.Name))}> --output directory";
@@ -45,7 +45,7 @@ internal static class PinnedTools
             "Pinned tool archives are Linux x64 builds (the CI runner platform).");
         using var staging = new TemporaryDirectory();
         string archive = Path.Combine(staging.Path, "release.tar.gz");
-        await DownloadAsync(url, archive);
+        await DownloadAsync(tool, url, archive);
         return await InstallArchiveAsync(tool, archive, outputDirectory);
     }
 
@@ -65,16 +65,72 @@ internal static class PinnedTools
         return target;
     }
 
-    private static async Task DownloadAsync(Uri url, string destination)
+    internal const int DownloadAttempts = 3;
+    internal static readonly TimeSpan DownloadAttemptTimeout = TimeSpan.FromMinutes(2);
+    internal static readonly TimeSpan DownloadRetryDelay = TimeSpan.FromSeconds(2);
+    private const int TooManyRequests = 429;
+
+    /// <summary>
+    /// Downloads with a per-attempt timeout and bounded retries. Only transient failures are retried: a timeout or
+    /// socket failure while fetching or streaming the body, or HTTP 408/429/5xx. A stalled connection surfaces as a
+    /// timeout instead of hanging the job, and a non-transient status fails on the first attempt. Integrity is still
+    /// decided by the SHA-256 check in <see cref="InstallArchiveAsync"/>, which runs after this completes.
+    /// </summary>
+    internal static Task DownloadAsync(PinnedTool tool, Uri url, string destination) =>
+        DownloadAsync(tool, url, destination, () => new HttpClient { Timeout = Timeout.InfiniteTimeSpan },
+            DownloadAttempts, DownloadAttemptTimeout, DownloadRetryDelay);
+
+    /// <summary>Test seam: the client factory and delays are replaceable; the retry rules are not.</summary>
+    internal static async Task DownloadAsync(PinnedTool tool, Uri url, string destination, Func<HttpClient> createClient,
+        int attempts, TimeSpan attemptTimeout, TimeSpan retryDelay, CancellationToken cancellationToken = default)
     {
+        Exception? lastFailure = null;
+        for (int attempt = 1; attempt <= attempts; attempt++)
+        {
+            if (attempt > 1) await Task.Delay(retryDelay, cancellationToken);
+            try
+            {
+                await DownloadOnceAsync(tool, url, destination, createClient, attemptTimeout, cancellationToken);
+                return;
+            }
+            catch (Exception exception) when (IsTransient(exception, cancellationToken))
+            {
+                lastFailure = exception;
+            }
+        }
+        throw new VerificationException(
+            $"Pinned tool download failed for {tool.Name} {tool.Version} after {attempts} attempts (last error: {lastFailure?.GetType().Name}).");
+    }
+
+    private static async Task DownloadOnceAsync(PinnedTool tool, Uri url, string destination, Func<HttpClient> createClient,
+        TimeSpan attemptTimeout, CancellationToken cancellationToken)
+    {
+        // A per-attempt deadline also covers a connection that stalls mid-body, not just the response headers.
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(attemptTimeout);
         // HttpClient refuses HTTPS-to-HTTP redirects; the final check keeps that guarantee explicit.
-        using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        using HttpResponseMessage response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
-        Check.That(response.IsSuccessStatusCode, $"Pinned tool download failed with HTTP {(int)response.StatusCode}.");
+        using HttpClient client = createClient();
+        using HttpResponseMessage response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        int status = (int)response.StatusCode;
+        if (!response.IsSuccessStatusCode)
+        {
+            if (status is 408 or TooManyRequests or >= 500) throw new HttpRequestException($"transient HTTP {status}", null, response.StatusCode);
+            throw new VerificationException($"Pinned tool download failed with HTTP {status}.");
+        }
         Check.That(response.RequestMessage?.RequestUri?.Scheme == Uri.UriSchemeHttps, "Pinned tool download left HTTPS.");
-        await using Stream input = await response.Content.ReadAsStreamAsync();
-        await using FileStream output = File.Create(destination);
-        await input.CopyToAsync(output);
+        await using (Stream input = await response.Content.ReadAsStreamAsync(deadline.Token))
+        await using (FileStream output = new(destination, FileMode.Create, FileAccess.Write, FileShare.None))
+            await input.CopyToAsync(output, deadline.Token);
+        Check.That(new FileInfo(destination).Length > 0, $"Pinned tool download for {tool.Name} {tool.Version} was empty.");
+    }
+
+    /// <summary>Timeouts, socket failures and truncated bodies are transient; a cancelled caller token is not.</summary>
+    private static bool IsTransient(Exception exception, CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested) return false;
+        if (exception is HttpRequestException http)
+            return http.StatusCode is null || (int)http.StatusCode is 408 or TooManyRequests or >= 500;
+        return exception is IOException or OperationCanceledException;
     }
 
     /// <summary>
