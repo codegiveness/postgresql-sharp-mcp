@@ -93,6 +93,11 @@ jobs:
       version: ${{ steps.metadata.outputs.version }}
       npm_name: ${{ steps.metadata.outputs.npm_name }}
     steps:
+      # CodeQL actions/untrusted-checkout/medium matches this ref by name only (its heuristic flags any output named
+      # like "commit", "sha" or "head"); no pull-request data reaches it. preflight emits the commit only after
+      # validate-tag has proved the existing tag is an ancestor of origin/main in a main-only dispatch, and
+      # required-checks has confirmed that commit passed CI. This job is read-only with no secrets; publishers never
+      # check out code. See docs/security-posture.md#release-execution-boundary.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
