@@ -132,9 +132,10 @@ internal static class PackageVulnerabilities
         {
             if (entry.EntryType is TarEntryType.GlobalExtendedAttributes or TarEntryType.ExtendedAttributes) continue;
             CheckEntryName(entry.Name, archive);
-            // Containment is checked inline at each sink: CodeQL's cs/zipslip does not see guards inside a helper.
+            // Containment is checked inline at each sink with StartsWith alone: CodeQL's cs/zipslip does not see guards
+            // inside a helper or behind another condition. An entry resolving to the root itself (".") is rejected too.
             string target = Path.GetFullPath(Path.Combine(root, entry.Name));
-            if (target != root && !target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                 throw OutsideDestination(archive);
             if (entry.EntryType == TarEntryType.Directory)
             {
@@ -159,7 +160,7 @@ internal static class PackageVulnerabilities
             string name = isDirectory ? entry.FullName.TrimEnd('/') : entry.FullName;
             CheckEntryName(name, archive);
             string target = Path.GetFullPath(Path.Combine(root, name));
-            if (target != root && !target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            if (!target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                 throw OutsideDestination(archive);
             if (isDirectory)
             {
