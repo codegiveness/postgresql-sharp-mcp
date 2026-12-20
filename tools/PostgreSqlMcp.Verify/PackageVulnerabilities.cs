@@ -127,10 +127,15 @@ internal static class PackageVulnerabilities
         using FileStream file = File.OpenRead(archive);
         using var gzip = new GZipStream(file, CompressionMode.Decompress);
         using var tar = new TarReader(gzip);
+        string root = Path.GetFullPath(destination);
         while (tar.GetNextEntry() is { } entry)
         {
             if (entry.EntryType is TarEntryType.GlobalExtendedAttributes or TarEntryType.ExtendedAttributes) continue;
-            string target = SafeTarget(destination, entry.Name, archive);
+            CheckEntryName(entry.Name, archive);
+            // Containment is checked inline at each sink: CodeQL's cs/zipslip does not see guards inside a helper.
+            string target = Path.GetFullPath(Path.Combine(root, entry.Name));
+            if (target != root && !target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                throw OutsideDestination(archive);
             if (entry.EntryType == TarEntryType.Directory)
             {
                 Directory.CreateDirectory(target);
@@ -147,16 +152,21 @@ internal static class PackageVulnerabilities
     private static void ExtractZip(string archive, string destination)
     {
         using ZipArchive zip = ZipFile.OpenRead(archive);
+        string root = Path.GetFullPath(destination);
         foreach (ZipArchiveEntry entry in zip.Entries)
         {
-            string name = entry.FullName;
-            if (name.Length > 0 && name[^1] == '/')
+            bool isDirectory = entry.FullName.Length > 0 && entry.FullName[^1] == '/';
+            string name = isDirectory ? entry.FullName.TrimEnd('/') : entry.FullName;
+            CheckEntryName(name, archive);
+            string target = Path.GetFullPath(Path.Combine(root, name));
+            if (target != root && !target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                throw OutsideDestination(archive);
+            if (isDirectory)
             {
-                Directory.CreateDirectory(SafeTarget(destination, name.TrimEnd('/'), archive));
+                Directory.CreateDirectory(target);
                 continue;
             }
             Check.That(((entry.ExternalAttributes >> 16) & 0xF000) != 0xA000, $"Package artifact {Path.GetFileName(archive)} contains a link entry.");
-            string target = SafeTarget(destination, name, archive);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             using Stream input = entry.Open();
             using FileStream output = File.Create(target);
@@ -164,15 +174,10 @@ internal static class PackageVulnerabilities
         }
     }
 
-    private static string SafeTarget(string destination, string name, string archive)
-    {
+    private static void CheckEntryName(string name, string archive) =>
         Check.That(name.Length > 0 && !Path.IsPathRooted(name) && !name.Contains('\\', StringComparison.Ordinal) && !name.AsSpan().Contains('\0'),
             $"Package artifact {Path.GetFileName(archive)} contains an unsafe path.");
-        string root = Path.GetFullPath(destination);
-        string target = Path.GetFullPath(Path.Combine(root, name));
-        // An inline StartsWith guard (not Check.That) so CodeQL's cs/zipslip sees the containment check.
-        if (target != root && !target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-            throw new VerificationException($"Package artifact {Path.GetFileName(archive)} contains a path outside the extraction directory.");
-        return target;
-    }
+
+    private static VerificationException OutsideDestination(string archive) =>
+        new($"Package artifact {Path.GetFileName(archive)} contains a path outside the extraction directory.");
 }
