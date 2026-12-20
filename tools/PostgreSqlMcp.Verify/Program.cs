@@ -39,6 +39,24 @@ internal static class Program
                 VersionCheck.Run(root);
             else if (args is ["pr-title"])
                 PullRequestTitle.Run(Environment.GetEnvironmentVariable("PR_TITLE"));
+            else if (args.Length > 0 && args[0] == "package-vulnerabilities")
+            {
+                string packages = Path.Combine(root, "artifacts", "packages");
+                string? archives = null;
+                for (int i = 1; i < args.Length;)
+                {
+                    string option = args[i++];
+                    Check.That(i < args.Length, "Missing package-vulnerabilities option value.");
+                    string value = Path.GetFullPath(args[i++]);
+                    switch (option)
+                    {
+                        case "--artifacts": packages = value; break;
+                        case "--archives": archives = value; break;
+                        default: throw new VerificationException("Unknown package-vulnerabilities option.");
+                    }
+                }
+                await PackageVulnerabilities.RunAsync(root, packages, archives);
+            }
             else if (args.Length > 0 && args[0] == "packages")
             {
                 string artifacts = Path.Combine(root, "artifacts", "packages");
@@ -65,7 +83,7 @@ internal static class Program
                 await Packages.RunAsync(root, artifacts, targetsFile, installationOnly);
             }
             else
-                throw new VerificationException("Usage: integration [--no-build] | coverage [--output directory] [--threshold line-percent] | packages [--artifacts directory] [--targets-file disposable-targets.json | --installation-only] | sarif --baseline directory --candidate directory | sarif-regressions | release-regressions | version | pr-title (reads PR_TITLE) | " + PinnedTools.Usage + " | install-tool-regressions | workflows | secret-detectors");
+                throw new VerificationException("Usage: integration [--no-build] | coverage [--output directory] [--threshold line-percent] | packages [--artifacts directory] [--targets-file disposable-targets.json | --installation-only] | package-vulnerabilities [--artifacts directory] [--archives directory] | sarif --baseline directory --candidate directory | sarif-regressions | release-regressions | version | pr-title (reads PR_TITLE) | " + PinnedTools.Usage + " | install-tool-regressions | workflows | secret-detectors");
             return 0;
         }
         catch (Exception ex)

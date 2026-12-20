@@ -1,7 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.7.5 - 2026-12-20
 
+Security and dependency release. No tool, parameter, environment variable, CLI flag, output or database-access behavior changes; one targets-file edge case changes (see Npgsql 11).
+
+- **Security:** the 0.7.4 npm platform packages, RID NuGet packages, standalone archives and container image bundle .NET runtime **11.0.0**, affected by CVE-2026-128145, CVE-2026-133284, CVE-2026-133285, CVE-2026-133290 and CVE-2026-136570 (HIGH, fixed in 11.0.1). 0.7.5 builds with SDK 11.0.101 and ships runtime 11.0.1. The container image also takes the Ubuntu shadow fix for CVE-2026-150246 (`login.defs`/`passwd` 1:4.17.4-2ubuntu3.2) on refreshed `sdk:11.0`/`runtime:11.0` base digests. Upgrade from any earlier version.
+- **Npgsql 11.0.0:** Npgsql 11 removes multiplexing. A targets entry containing the `Multiplexing` keyword (any value, including `false`) is now rejected as invalid connection-string syntax; `Multiplexing=true` was already rejected. Remove the keyword from such entries.
+- **Dependencies:** ModelContextProtocol 2.4.0 → 2.4.1 (2.5.0 waits for the 7-day supply-chain cooldown), Microsoft.Extensions.* 11.0.0 → 11.0.1, Microsoft.SourceLink.GitHub 11.0.101, xunit.v3 4.0.4, FSharp.Core 11.0.102, cyclonedx tool 6.3.2, .NET SDK 11.0.101. All lock files regenerated.
+- **Supply chain:** a root `nuget.config` clears machine-level sources and maps every package to nuget.org (package source mapping), including copied source trees used for packaging and the container build.
+- **Bundled-runtime gate:** new `verify package-vulnerabilities` runs the pinned Trivy over the npm platform packages, RID NuGet packages and archives (HIGH/CRITICAL, unfixed included) in CI `verify` and the release `package` job, so a vulnerable SDK runtime pack can no longer ship unnoticed.
+- **CI:** actions/setup-node 7.2.0, github/codeql-action 4.39.5 and ossf/scorecard-action 2.6.0 (#102), each pin verified against its upstream tag; pinned scanners Trivy 0.77.0, zizmor 1.33.1 and ShellCheck 0.12.0; scanner downloads retry transient failures with a per-attempt deadline instead of one 5-minute call. The release `package` checkout documents why CodeQL's untrusted-checkout heuristic does not apply (main-only, tag-validated commit). Dependabot keeps a 7-day cooldown; its NuGet titles still need retitling (documented).
 - **Release runs without a deployment reviewer:** the `release` environment's required reviewer (0.7.4 entry) was removed on 2026-11-19, so a dispatched release no longer waits for **Review deployments**. It duplicated npm's staged-package approval, which remains the human publication step, next to the `required-checks` preflight. The 0.7.4 packages were published by a run without the reviewer.
 
 ## 0.7.4 - 2026-11-19
