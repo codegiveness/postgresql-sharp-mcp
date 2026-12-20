@@ -52,6 +52,7 @@ Run the rows your change touches before pushing, and put each command and its re
 | `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- integration` | Exit 0 against the disposable Docker fixture (needs Docker) |
 | `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- coverage` | Exit 0 at or above the coverage gate (needs Docker) |
 | `dotnet run --project tools/PostgreSqlMcp.Build -c Release -- package --output artifacts/packages`, then `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- packages --artifacts artifacts/packages` | Exit 0: every package and archive installs and runs |
+| `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- package-vulnerabilities --artifacts artifacts/packages [--archives artifacts/archives]` | Exit 0: SHA-256-pinned Trivy, using the container gate's HIGH/CRITICAL and `ignore-unfixed=false` policy, finds no vulnerabilities in the bundled .NET runtime of the npm platform packages, per-RID NuGet packages or (with `--archives`) release archives; any finding, unanalyzed manifest or failed scan exits non-zero (runs in CI job `verify` before the packages artifact upload, and in the release `package` job before publication artifacts are stored) |
 
 The unit tests (xunit.v3 on Microsoft Testing Platform, projects under `tests/`, no Docker) run in the CI job `unit-tests`. A language server such as Roslyn LSP, `csharp-ls` or C# Dev Kit opens `postgresql-sharp-mcp.slnx`; its diagnostics match the build, so a clean build with an editor diagnostic is still a failure to fix.
 

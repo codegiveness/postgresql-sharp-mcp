@@ -126,6 +126,10 @@ jobs:
         run: dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- packages --artifacts artifacts/packages
       - name: Build self-contained archives
         run: dotnet release-tool/PostgreSqlMcp.Release.dll archives
+      - name: Gate bundled .NET runtime vulnerabilities in package and archive artifacts
+        # SHA-256-pinned Trivy with the container gate's HIGH/CRITICAL, ignore-unfixed=false policy; the published
+        # npm platform packages, per-RID NuGet packages and release archives each bundle their own .NET runtime.
+        run: dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- package-vulnerabilities --artifacts artifacts/packages --archives artifacts/archives
       - name: Generate application SBOM and checksums
         run: dotnet release-tool/PostgreSqlMcp.Release.dll sbom
       - name: Generate internal publication context
