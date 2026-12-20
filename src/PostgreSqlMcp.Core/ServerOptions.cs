@@ -148,8 +148,8 @@ public sealed class ServerOptions
                 var builder = new NpgsqlConnectionStringBuilder(connectionString);
                 if (string.IsNullOrWhiteSpace(builder.Database) || string.IsNullOrWhiteSpace(builder.Host))
                     throw new ToolException("configuration", "Each target requires an explicit Host and Database.");
-                if (builder.NoResetOnClose || builder.Multiplexing)
-                    throw new ToolException("configuration", "No Reset On Close and Multiplexing are not supported.");
+                if (builder.NoResetOnClose)
+                    throw new ToolException("configuration", "No Reset On Close is not supported.");
                 // Targets hold the effective TLS mode, so warnings and pools see what the connection will really do.
                 TlsPolicy.ApplyDefault(builder);
                 targets[alias] = builder.ConnectionString;

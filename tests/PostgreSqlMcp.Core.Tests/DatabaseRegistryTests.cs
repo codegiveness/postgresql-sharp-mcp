@@ -169,7 +169,6 @@ public sealed class DatabaseRegistryTests
         Assert.Equal(3, builder.MaxPoolSize);
         Assert.Equal(30, builder.CommandTimeout);
         Assert.True(builder.Pooling);
-        Assert.False(builder.Multiplexing);
         Assert.False(builder.NoResetOnClose);
         Assert.Equal("reader", builder.Username);
     }

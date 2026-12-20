@@ -41,7 +41,6 @@ public sealed class DatabaseRegistry : IAsyncDisposable
                 Timeout = Math.Min(options.QueryTimeout, 15),
                 CommandTimeout = options.QueryTimeout,
                 NoResetOnClose = false,
-                Multiplexing = false,
                 Enlist = false,
                 IncludeErrorDetail = false,
                 LogParameters = false,
