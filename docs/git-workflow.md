@@ -247,7 +247,7 @@ To give up and return to the state before you started: `git merge --abort` or `g
 
 ## Dependabot pull requests
 
-[dependabot.yml](../.github/dependabot.yml) checks GitHub Actions, NuGet packages and the Docker base images weekly. Its pull requests use the `build(deps):` prefix and the `dependencies` label; all GitHub Actions updates arrive together as one grouped pull request.
+[dependabot.yml](../.github/dependabot.yml) checks GitHub Actions, NuGet packages and the Docker base images weekly. Version updates wait 7 days after an upstream release (security updates are not delayed); every pull request carries the `dependencies` label, and all GitHub Actions updates arrive together as one grouped pull request. The `commit-message` prefix is `build` with `include: scope`, which GitHub Actions, Docker and .NET SDK titles render as `build(deps): bump …`. Dependabot's NuGet updater honours only `prefix` and always starts its subject with a capitalised `Bump`, so its NuGet titles are `build: Bump …` and fail the required `semantic` title check; retitle the pull request when reviewing it, or close it and redo the upgrade on a `build/` branch as below.
 
 For each one:
 
