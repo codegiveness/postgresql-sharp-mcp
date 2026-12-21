@@ -34,7 +34,7 @@ public static class ToolReply
             string code = ex.SqlState == "57014" ? "timeout" : "postgresql_error";
             // MessageText and Hint can contain values even when IncludeErrorDetail is disabled; only Diagnostics() passes on safe parts.
             Diagnostic? diagnostic = Diagnostics(ex);
-            return Error(database, code, PostgreSqlMessage(ex.SqlState, diagnostic?.ServerMessage is not null), ex.SqlState, diagnostic);
+            return Error(database, code, PostgreSqlMessage(ex.SqlState, diagnostic?.ServerMessage is not null), ex.SqlState, diagnostic, ex.Data[NameSuggestionsKey]);
         }
         catch (OperationCanceledException) { throw; }
         catch (NpgsqlException ex) when (ex.InnerException is TimeoutException)
@@ -92,6 +92,8 @@ public static class ToolReply
     }
 
     private const string StatementPositionKey = "postgresql-sharp-mcp:statement-position";
+    private const string StatementKey = "postgresql-sharp-mcp:statement";
+    private const string NameSuggestionsKey = "postgresql-sharp-mcp:name-suggestions";
 
     /// <summary>
     /// Exception filter for code that sends a caller's statement inside server-owned text: records PostgreSQL's
@@ -101,9 +103,29 @@ public static class ToolReply
     public static bool MarkStatementPosition(PostgresException ex, int prefixLength, string statement)
     {
         int position = ex.Position - prefixLength;
-        if (position >= 1 && position <= statement.EnumerateRunes().Count()) ex.Data[StatementPositionKey] = position;
+        if (position >= 1 && position <= statement.EnumerateRunes().Count())
+        {
+            ex.Data[StatementPositionKey] = position;
+            ex.Data[StatementKey] = statement;
+        }
         return false;
     }
+
+    /// <summary>
+    /// Position of a wrong column (42703) or relation (42P01) name that PostgreSQL found in the caller's own statement, otherwise
+    /// null. An error raised inside a routine or internal query is not about the caller's names.
+    /// </summary>
+    internal static int? WrongNamePosition(PostgresException ex) =>
+        ex.SqlState is PostgresErrorCodes.UndefinedColumn or PostgresErrorCodes.UndefinedTable && IsDirect(ex) ? ex.Data[StatementPositionKey] as int? : null;
+
+    /// <summary>Attaches real names to a wrong-name error, for <see cref="Run"/> to report as added fields.</summary>
+    internal static async Task AddNameSuggestionsAsync(PostgresException ex, SqlSession session, CancellationToken ct)
+    {
+        if (WrongNamePosition(ex) is { } position && ex.Data[StatementKey] is string statement)
+            ex.Data[NameSuggestionsKey] = await NameSuggestions.FindAsync(session, ex.SqlState, statement, position, ct).ConfigureAwait(false);
+    }
+
+    private static bool IsDirect(PostgresException ex) => string.IsNullOrEmpty(ex.Where) && string.IsNullOrEmpty(ex.InternalQuery);
 
     // Forwarded server text must be anchored to the caller's statement. Class 42 (syntax error or access rule violation)
     // text is forwarded only when PostgreSQL located it inside that statement (position) or it is a privilege error (42501,
@@ -114,7 +136,7 @@ public static class ToolReply
     private static Diagnostic? Diagnostics(PostgresException ex)
     {
         int? position = ex.Data[StatementPositionKey] as int?;
-        bool direct = string.IsNullOrEmpty(ex.Where) && string.IsNullOrEmpty(ex.InternalQuery);
+        bool direct = IsDirect(ex);
         bool statementText = direct && ex.SqlState.StartsWith("42", StringComparison.Ordinal) && (position is not null || ex.SqlState == "42501");
         string? constraint = direct && ex.SqlState.StartsWith("23", StringComparison.Ordinal) ? ex.ConstraintName : null;
         if (position is null && !statementText && constraint is null) return null;
@@ -125,9 +147,9 @@ public static class ToolReply
     private sealed record Diagnostic(int? Position, string? ServerMessage, string? ServerHint, string? Constraint);
 
     public static CallToolResult Error(string database, string code, string message, string? sqlState = null)
-        => Error(database, code, message, sqlState, null);
+        => Error(database, code, message, sqlState, null, null);
 
-    private static CallToolResult Error(string database, string code, string message, string? sqlState, Diagnostic? diagnostic)
+    private static CallToolResult Error(string database, string code, string message, string? sqlState, Diagnostic? diagnostic, object? suggestions)
     {
         // Bound diagnostics; provider-controlled text is limited to the fields Diagnostics() allows.
         JsonElement value = JsonSerializer.SerializeToElement(new
@@ -141,7 +163,9 @@ public static class ToolReply
                 position = diagnostic?.Position,
                 server_message = diagnostic?.ServerMessage,
                 server_hint = diagnostic?.ServerHint,
-                constraint = diagnostic?.Constraint
+                constraint = diagnostic?.Constraint,
+                available_columns = suggestions as AvailableColumns,
+                similar_relations = suggestions as SimilarRelations
             }
         }, JsonOptions);
         return Result(value, true);
