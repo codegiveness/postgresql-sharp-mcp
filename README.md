@@ -583,6 +583,17 @@ A local restricted-mode `tools/list` run of this version returned nine tools in 
 
 Operation errors set MCP `isError=true` and include target, error code and PostgreSQL SQLSTATE when available, with a fixed SQLSTATE-specific summary. For SQL submitted to `execute_sql` or `explain_query`, `position` gives PostgreSQL's 1-based character position within that statement. Syntax and access-rule errors that PostgreSQL positions inside the submitted statement (SQLSTATE class `42`, plus `42501` privilege errors; not raised inside a routine or internal query) add PostgreSQL's `server_message` and `server_hint`, for example `syntax error at or near "WHERE"` or `column "x" does not exist`; integrity errors (class `23`) add the violated `constraint` name. Other PostgreSQL messages, hints and details are withheld because they may contain data values ([details](SECURITY.md#credentials-and-diagnostics)). Protocol/SDK argument-validation errors use the SDK envelope.
 
+When `execute_sql` or `explain_query` SQL names a wrong column or table, the error also carries the real names, so the next query can be correct without a separate metadata call:
+
+- **Wrong column (`42703`):** `available_columns.tables` lists `schema`, `table` and `columns` of the table that the alias or table name refers to, or of every table in scope when the column has no qualifier. At most 8 tables, 100 columns per table and about 4 KB of names; `truncated` is `true` on a table whose list was cut, and on `available_columns` when tables were left out.
+- **Wrong table (`42P01`):** `similar_relations.relations` lists the `schema` and `name` of up to 10 existing tables and views with the same or a similar name, closest first, with the same `truncated` flag.
+
+```json
+{"code":"postgresql_error","message":"A referenced column does not exist.","sql_state":"42703","position":8,"server_message":"column f.id does not exist","available_columns":{"tables":[{"schema":"public","table":"feature","columns":["feature_id","title"],"truncated":false}],"truncated":false}}
+```
+
+Only names the connected role has a privilege on appear. The fields are left out when the table is not certain (for example a CTE, subquery or function alias, `MERGE`, or an unqualified column next to one of these), when the error comes from inside a routine, when nothing similar exists, and when the lookup fails or exceeds its limit of about one second. Successful queries run no lookup.
+
 </details>
 
 <details>

@@ -42,7 +42,13 @@ public sealed class SqlExecutor(ServerOptions options, DatabaseRegistry registry
                 $"SET LOCAL statement_timeout='{options.QueryTimeout * 1000}ms'",
                 $"SET LOCAL lock_timeout='{options.QueryTimeout * 1000}ms'"
             ]);
-            T result = await action(session, token).ConfigureAwait(false);
+            T result;
+            try { result = await action(session, token).ConfigureAwait(false); }
+            catch (PostgresException ex) when (ToolReply.WrongNamePosition(ex) is not null)
+            {
+                await AddNameSuggestionsAsync(ex, database, connection, transaction, token).ConfigureAwait(false);
+                throw;
+            }
             if (readOnly) await transaction.RollbackAsync(token).ConfigureAwait(false);
             else await transaction.CommitAsync(token).ConfigureAwait(false);
             return result;
@@ -57,6 +63,33 @@ public sealed class SqlExecutor(ServerOptions options, DatabaseRegistry registry
             }
             finally { if (entered) _calls.Release(); }
         }
+    }
+
+    /// <summary>
+    /// Looks up real names for a wrong one on the failed call's own connection, so target, database, lock and role are the same.
+    /// The failed transaction is rolled back first because PostgreSQL refuses further statements in it. The lookup must never
+    /// replace the caller's error, so every failure here, including cancellation, only means there is nothing to add.
+    /// </summary>
+    private async Task AddNameSuggestionsAsync(PostgresException failure, string database, NpgsqlConnection connection, NpgsqlTransaction failed, CancellationToken ct)
+    {
+        try
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(NameSuggestions.ClientTimeoutMilliseconds);
+            CancellationToken token = deadline.Token;
+            await failed.RollbackAsync(token).ConfigureAwait(false);
+            await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(token).ConfigureAwait(false);
+            var session = new SqlSession(database, connection, transaction, options, readOnly: true,
+            [
+                "SET TRANSACTION READ ONLY",
+                $"SET LOCAL statement_timeout='{NameSuggestions.ServerTimeoutMilliseconds}ms'",
+                $"SET LOCAL lock_timeout='{NameSuggestions.ServerTimeoutMilliseconds}ms'"
+            ]);
+            await ToolReply.AddNameSuggestionsAsync(failure, session, token).ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // The original error is always the better answer.
+        catch (Exception) { }
+#pragma warning restore CA1031
     }
 
     private static async Task<NpgsqlConnection> OpenAsync(DatabaseRegistry.SourceEntry source, string profile, string connectionString, CancellationToken token)
