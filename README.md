@@ -2,6 +2,8 @@
 
 <img src="docs/assets/social-preview.png" width="640" alt="postgresql-sharp-mcp: an MCP server in C#/.NET that gives your AI assistant PostgreSQL tools to discover databases, inspect schemas, run SQL, read query plans, analyze indexes and check health; read-only SQL by default; installs with npx or as a .NET tool on Linux, macOS and Windows.">
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-codegiveness-postgresql-sharp-mcp-4e87ee5b/badge.svg)](https://www.tensorblock.co/mcp/servers/github-codegiveness-postgresql-sharp-mcp-4e87ee5b)
+
 [![CI](https://github.com/codegiveness/postgresql-sharp-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/codegiveness/postgresql-sharp-mcp/actions/workflows/ci.yml) [![GitHub release](https://img.shields.io/github/v/release/codegiveness/postgresql-sharp-mcp)](https://github.com/codegiveness/postgresql-sharp-mcp/releases) [![npm](https://img.shields.io/npm/v/@codegiveness/postgresql-sharp-mcp?logo=npm)](https://www.npmjs.com/package/@codegiveness/postgresql-sharp-mcp) [![NuGet](https://img.shields.io/nuget/v/codegiveness.postgresql-sharp-mcp?logo=nuget)](https://www.nuget.org/packages/codegiveness.postgresql-sharp-mcp) [![License](https://img.shields.io/github/license/codegiveness/postgresql-sharp-mcp)](LICENSE)
 
 **Let your AI assistant connect to PostgreSQL, list the databases you can access, inspect tables and run SQL, with query plans, index analysis and database health checks built in.**
