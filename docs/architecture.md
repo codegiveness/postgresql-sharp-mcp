@@ -66,7 +66,7 @@ Three projects keep one dependency direction, `Core <- Tools <- App`:
 1. The client sends `tools/call` on stdin; the MCP SDK dispatches it to the tool method.
 2. The tool method runs inside `ToolReply.Run`, which converts every outcome into the JSON envelope.
 3. The tool calls `SqlExecutor`. It resolves `target` and `database` through `DatabaseRegistry`, which rejects anything outside the database lock, and refuses writes in restricted mode.
-4. The call waits for a concurrency slot within its deadline, leases a pooled connection for exactly that physical database and begins a transaction.
+4. The call waits for a concurrency slot within its deadline, leases a pooled connection for exactly that physical database (opening one is retried once, after 250 ms, when the failure is transient) and begins a transaction.
 5. The first batch sets `SET TRANSACTION READ ONLY` (or `READ WRITE` for an explicit write in unrestricted mode) and the statement and lock timeouts, then runs the single validated statement.
 6. The reader enforces row, byte, cell and column budgets. Read-only calls roll back; an explicit write commits only after successful execution and result reading.
 7. `ToolReply` serializes the page, checks the byte cap and writes the response to stdout.
