@@ -47,6 +47,8 @@ internal static class NameSuggestions
         """;
 
     // Partitions are left out: they repeat their parent's name. System schemas are read only for a system-looking name.
+    // The order makes the limit drop the names least likely to match: the difference in length is the least possible edit
+    // distance. A match found only by containment ("feature" in "project_feature") differs more and can still be dropped.
     private const string RelationsSql = """
         SELECT n.nspname::text, c.relname::text
         FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
@@ -55,6 +57,7 @@ internal static class NameSuggestions
             AND pg_catalog.has_schema_privilege(n.oid, 'USAGE')
             AND (pg_catalog.has_table_privilege(c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
                 OR pg_catalog.has_any_column_privilege(c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
+        ORDER BY pg_catalog.abs(pg_catalog.length(c.relname::text) - pg_catalog.length($3::text)), c.relname, n.nspname
         LIMIT $2
         """;
 
@@ -111,6 +114,7 @@ internal static class NameSuggestions
         var command = new NpgsqlBatchCommand(RelationsSql);
         command.Parameters.Add(new() { Value = wrong.Schema is "pg_catalog" or "information_schema" || wrong.Name.StartsWith("pg_", StringComparison.Ordinal) });
         command.Parameters.Add(new() { Value = MaxCandidates + 1 });
+        command.Parameters.Add(new() { Value = wrong.Name });
         var candidates = new List<SimilarRelation>();
         await using (SessionReader result = await session.ExecuteReaderAsync([command], CommandBehavior.Default, ct).ConfigureAwait(false))
             while (await result.Reader.ReadAsync(ct).ConfigureAwait(false))

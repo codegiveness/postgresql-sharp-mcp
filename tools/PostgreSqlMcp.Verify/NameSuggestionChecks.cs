@@ -12,6 +12,7 @@ internal static class NameSuggestionChecks
 {
     private const string Database = "tenant_names";
     private const string WrongColumn = "select f.id from feature f";
+    private const string CrowdedDatabase = "tenant_crowded_names";
 
     public static async Task RunAsync(Command command, Dictionary<string, string> environment, PostgresFixture fixture, string connection)
     {
@@ -45,6 +46,7 @@ internal static class NameSuggestionChecks
 
         await VerifyColumnsAsync(client);
         await VerifyRelationsAsync(client);
+        await VerifyCrowdedCatalogAsync(client, fixture);
         Check.That(await LookupsAsync(fixture) > 0, "The lookup counter does not see lookups, so it cannot prove their absence.");
         await VerifyFailedLookupsAsync(client, fixture);
         await client.StopAsync();
@@ -118,6 +120,35 @@ internal static class NameSuggestionChecks
             Check.Confidential(error["similar_relations"]?.ToJsonString() ?? "", "vault", "closed");
             if (sql != "select * from feature_closd") CheckNoNames(error, "Tables were offered for a name without a visible similar table.");
         }
+    }
+
+    /// <summary>
+    /// The lookup reads at most 5000 candidates. The match is created after more unlike tables than that, so a read in
+    /// catalog order stops before it.
+    /// </summary>
+    private static async Task VerifyCrowdedCatalogAsync(McpClient client, PostgresFixture fixture)
+    {
+        await fixture.SqlAsync("postgres", $"CREATE DATABASE {CrowdedDatabase};");
+        // Committed in parts: one transaction would need more locks than the server's default allows.
+        await fixture.SqlAsync(CrowdedDatabase, """
+            DO $do$BEGIN
+                FOR n IN 1..5100 LOOP
+                    EXECUTE format('CREATE TABLE archived_measurement_%s()', n);
+                    EXECUTE format('GRANT SELECT ON archived_measurement_%s TO mcp_reader', n);
+                    IF n % 500 = 0 THEN COMMIT; END IF;
+                END LOOP;
+            END$do$;
+            CREATE TABLE invoice_line();
+            GRANT SELECT ON invoice_line TO mcp_reader;
+            """);
+        long start = Stopwatch.GetTimestamp();
+        JsonNode error = await FailAsync(client, "execute_sql", new { database = CrowdedDatabase, sql = "select * from invoice_lin" }, "42P01");
+        long elapsed = (long)Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        // A lookup that exceeds its own time limit reports no names, so this also proves it stayed within it.
+        Check.Equal(error["similar_relations"], JsonNode.Parse("""{"relations":[{"schema":"public","name":"invoice_line"}],"truncated":true}"""),
+            $"The closest table was lost among more than 5000 others (call took {elapsed} ms).");
+        await fixture.SqlAsync("postgres", $"DROP DATABASE {CrowdedDatabase} WITH (FORCE);");
+        Console.WriteLine($"PASS closest table among more than 5000 others; the whole call took {elapsed} ms");
     }
 
     private static async Task VerifyFailedLookupsAsync(McpClient client, PostgresFixture fixture)

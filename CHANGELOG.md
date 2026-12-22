@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Closest table name in large databases:** with more than 5000 visible tables and views, the `similar_relations` list of a wrong-table error (`42P01`) could miss the closest name, because the server compared an arbitrary 5000 of them. It now compares the 5000 whose name length is nearest to the wrong name. A name that only contains the wrong name, or is contained in it, can still be missed above that number; `truncated` is `true` then, as before.
+
 ## 0.7.6 - 2026-12-22
 
 Wrong-name errors now carry the real names. No tool, parameter, environment variable, CLI flag, successful output or access default changes.
