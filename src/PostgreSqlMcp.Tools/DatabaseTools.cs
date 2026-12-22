@@ -16,7 +16,7 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
     private readonly ServerOptions _options = options;
     private readonly DatabaseRegistry _registry = registry;
 
-    [McpServerTool(Name = "list_databases", ReadOnly = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "list_databases", Title = "List databases", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Discover accessible databases from the live PostgreSQL catalog, with paging and is_current. Optional target selects a configured connection profile; newly accessible databases need no configuration edit.")]
     public Task<CallToolResult> ListDatabases([Description(ParameterText.Limit)] int? limit = null,
         [Description(ParameterText.Offset)] int offset = 0, [Description(ParameterText.Target)] string? target = null, CancellationToken ct = default) =>
@@ -54,7 +54,7 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
             };
         });
 
-    [McpServerTool(Name = "list_schemas", ReadOnly = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "list_schemas", Title = "List schemas", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Page schemas with USAGE privilege on an explicit target; system schemas excluded by default.")]
     public Task<CallToolResult> ListSchemas(
         [Description(ParameterText.Database)] string database,
@@ -73,7 +73,7 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
             }, limit, offset, ct: ct, target: target).ConfigureAwait(false);
         });
 
-    [McpServerTool(Name = "list_objects", ReadOnly = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "list_objects", Title = "List objects", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Page visible objects by schema/type/literal name filter. System objects excluded by default; identity_arguments distinguish overloaded routines.")]
     public Task<CallToolResult> ListObjects(
         [Description(ParameterText.Database)] string database,
@@ -97,7 +97,7 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
             }, limit, offset, ct: ct, target: target).ConfigureAwait(false);
         });
 
-    [McpServerTool(Name = "get_object_details", ReadOnly = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "get_object_details", Title = "Get object details", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Inspect one object section: columns, constraints, indexes, triggers, definition, parameters. Resolve ambiguity with type/identity_arguments. Table definitions are structural fragments. Clipping is explicit.")]
     public Task<CallToolResult> GetObjectDetails(
         [Description(ParameterText.Database)] string database,
