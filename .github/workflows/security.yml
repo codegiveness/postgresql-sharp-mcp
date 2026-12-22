@@ -44,3 +44,5 @@ jobs:
         # Pinned, SHA-256-verified tools; zizmor runs offline with the regular persona. Intentional patterns need
         # a per-line `zizmor: ignore[rule]` comment that states the reason.
         run: dotnet run --project tools/PostgreSqlMcp.Verify -c Release --no-build -- workflows
+      - name: Require every network host to be on the reviewed list
+        run: dotnet run --project tools/PostgreSqlMcp.Verify -c Release --no-build -- endpoints

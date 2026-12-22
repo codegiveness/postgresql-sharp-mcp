@@ -1,0 +1,14 @@
+# Reviewed network hosts, checked by `PostgreSqlMcp.Verify endpoints` in the CI job workflow-audit.
+# One exact host per line; subdomains are not implied. Add a host only after reviewing what connects to it and why.
+api.github.com                       # required-checks preflight (tools/PostgreSqlMcp.Release)
+api.nuget.org                        # package restore and release publication
+github.com                           # pinned tool downloads, repository links
+learn.microsoft.com                  # links in comments
+mcr.microsoft.com                    # .NET base images (Dockerfile)
+opensource.org                       # license link
+registry.npmjs.org                   # npm staging
+slsa.dev                             # provenance predicate type identifier
+static.modelcontextprotocol.io       # server.json schema identifier
+www.bestpractices.dev                # badge link
+www.npmjs.com                        # package page links
+www.nuget.org                        # package page links
