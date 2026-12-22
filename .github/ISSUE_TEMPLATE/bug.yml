@@ -13,7 +13,7 @@ body:
     attributes:
       label: Version
       description: Output of `postgresql-sharp-mcp --version`, or the commit SHA when running from source.
-      placeholder: 0.7.6
+      placeholder: 0.7.7
     validations:
       required: true
   - type: dropdown

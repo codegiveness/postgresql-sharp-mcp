@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.7 - 2026-12-22
+
+No tool name, parameter, environment variable, CLI flag, default or existing output field changes.
 
 - **One retry when connecting:** when opening a connection fails because the server is starting or stopping (`57P03`) or has no free connection slot (`53300`), or because the network refuses, resets or cannot reach it, the server waits 250 ms and tries once more within the same call deadline. Such an error therefore arrives at least 250 ms later when the second attempt fails too. Other failures, such as a wrong password, are not retried, and a statement is never retried.
 - **Reviewed network hosts:** new `verify endpoints`, run in the CI job `workflow-audit`, fails when a tracked file outside Markdown and `LICENSES/` names a host in a URL, or a Dockerfile or workflow in an image reference, that is not in `.github/endpoint-allowlist.txt`. Repository tooling only; the server is unchanged.
