@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **One retry when connecting:** when opening a connection fails because the server is starting or stopping (`57P03`) or has no free connection slot (`53300`), or because the network refuses, resets or cannot reach it, the server waits 250 ms and tries once more within the same call deadline. Such an error therefore arrives at least 250 ms later when the second attempt fails too. Other failures, such as a wrong password, are not retried, and a statement is never retried.
+- **Reviewed network hosts:** new `verify endpoints`, run in the CI job `workflow-audit`, fails when a tracked file outside Markdown and `LICENSES/` names a host in a URL, or a Dockerfile or workflow in an image reference, that is not in `.github/endpoint-allowlist.txt`. Repository tooling only; the server is unchanged.
 - **Tool titles:** every tool now has a human-readable title, such as "List objects" or "Execute SQL", so MCP clients that show titles no longer show only the raw name. Tool names, parameters and descriptions are unchanged.
 - **Closest table name in large databases:** with more than 5000 visible tables and views, the `similar_relations` list of a wrong-table error (`42P01`) could miss the closest name, because the server compared an arbitrary 5000 of them. It now compares the 5000 whose name length is nearest to the wrong name. A name that only contains the wrong name, or is contained in it, can still be missed above that number; `truncated` is `true` then, as before.
 

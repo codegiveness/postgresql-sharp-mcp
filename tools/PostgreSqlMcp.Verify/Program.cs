@@ -29,6 +29,8 @@ internal static class Program
                 await ToolInstallerRegressions.RunAsync();
             else if (args is ["workflows"])
                 await SecurityScans.AuditWorkflowsAsync(root);
+            else if (args is ["endpoints"])
+                await EndpointAllowlist.RunAsync(root);
             else if (args is ["secret-detectors"])
                 await SecurityScans.VerifySecretDetectorsAsync(root);
             else if (args is ["sarif-regressions"])
@@ -83,7 +85,7 @@ internal static class Program
                 await Packages.RunAsync(root, artifacts, targetsFile, installationOnly);
             }
             else
-                throw new VerificationException("Usage: integration [--no-build] | coverage [--output directory] [--threshold line-percent] | packages [--artifacts directory] [--targets-file disposable-targets.json | --installation-only] | package-vulnerabilities [--artifacts directory] [--archives directory] | sarif --baseline directory --candidate directory | sarif-regressions | release-regressions | version | pr-title (reads PR_TITLE) | " + PinnedTools.Usage + " | install-tool-regressions | workflows | secret-detectors");
+                throw new VerificationException("Usage: integration [--no-build] | coverage [--output directory] [--threshold line-percent] | packages [--artifacts directory] [--targets-file disposable-targets.json | --installation-only] | package-vulnerabilities [--artifacts directory] [--archives directory] | sarif --baseline directory --candidate directory | sarif-regressions | release-regressions | version | pr-title (reads PR_TITLE) | " + PinnedTools.Usage + " | install-tool-regressions | workflows | endpoints | secret-detectors");
             return 0;
         }
         catch (Exception ex)
