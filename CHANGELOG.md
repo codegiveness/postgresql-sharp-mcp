@@ -3,6 +3,8 @@
 ## Unreleased
 
 - **Reviewed network hosts:** new `verify endpoints`, run in the CI job `workflow-audit`, fails when a tracked file outside Markdown and `LICENSES/` names a host in a URL, or a Dockerfile or workflow in an image reference, that is not in `.github/endpoint-allowlist.txt`. Repository tooling only; the server is unchanged.
+- **Tool titles:** every tool now has a human-readable title, such as "List objects" or "Execute SQL", so MCP clients that show titles no longer show only the raw name. Tool names, parameters and descriptions are unchanged.
+- **Closest table name in large databases:** with more than 5000 visible tables and views, the `similar_relations` list of a wrong-table error (`42P01`) could miss the closest name, because the server compared an arbitrary 5000 of them. It now compares the 5000 whose name length is nearest to the wrong name. A name that only contains the wrong name, or is contained in it, can still be missed above that number; `truncated` is `true` then, as before.
 
 ## 0.7.6 - 2026-12-22
 

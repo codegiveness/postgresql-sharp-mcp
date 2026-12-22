@@ -12,7 +12,7 @@ namespace PostgreSqlMcp.Tools;
 [McpServerToolType]
 public sealed class OpsTools(SqlExecutor executor, ServerOptions options)
 {
-    [McpServerTool(Name = "analyze_db_health", ReadOnly = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "analyze_db_health", Title = "Analyze database health", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Current-database health summary or focused vacuum, index, constraints, sequences, replication, or blocking evidence. Results are paged; no changes are made.")]
     public Task<CallToolResult> AnalyzeDbHealth(
         [Description(ParameterText.Database)] string database,
@@ -54,7 +54,7 @@ public sealed class OpsTools(SqlExecutor executor, ServerOptions options)
             };
         });
 
-    [McpServerTool(Name = "get_top_queries", ReadOnly = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "get_top_queries", Title = "Get top queries", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Rank pg_stat_statements for the current database only. Requires an installed, preloaded extension at version 1.8 or newer (PostgreSQL 13+); toplevel is null before extension version 1.9 (PostgreSQL 14). Query text clipping is explicit.")]
     public Task<CallToolResult> GetTopQueries(
         [Description(ParameterText.Database)] string database,
@@ -123,7 +123,7 @@ public sealed class OpsTools(SqlExecutor executor, ServerOptions options)
         WHERE e.extname = 'pg_stat_statements'
         """;
 
-    [McpServerTool(Name = "analyze_indexes", ReadOnly = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "analyze_indexes", Title = "Analyze indexes", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Paged current-database index validity, usage, size and structurally duplicate evidence. Recommendations are contextual, never fabricated missing-index predictions.")]
     public Task<CallToolResult> AnalyzeIndexes(
         [Description(ParameterText.Database)] string database,

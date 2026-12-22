@@ -13,7 +13,7 @@ namespace PostgreSqlMcp.Tools;
 public sealed class SqlTools(SqlExecutor executor)
 {
     // Annotations and the access-mode part of the description are set by ToolRegistration from the enforced configuration.
-    [McpServerTool(Name = "execute_sql", OpenWorld = false)]
+    [McpServerTool(Name = "execute_sql", Title = "Execute SQL", OpenWorld = false)]
     [Description("Run one SQL statement on a physical database or configured profile alias. Optional target selects a connection profile. Returns bounded column/row arrays; for read-only SQL, next_offset re-executes the statement for the next page, so use a stable ORDER BY and resend the same sql and parameters. Pass values as parameters ($1..$n) instead of inlining literals.")]
     public Task<CallToolResult> ExecuteSql(
         [Description(ParameterText.Database)] string database,

@@ -74,6 +74,9 @@ internal static class Integration
         JsonArray tools = (await client.RequestAsync("tools/list", new { }))["result"]!["tools"].Array();
         string[] expected = ["list_databases", "list_schemas", "list_objects", "get_object_details", "execute_sql", "explain_query", "get_top_queries", "analyze_indexes", "analyze_db_health"];
         Check.That(tools.Select(tool => tool!["name"].Text()).ToHashSet().SetEquals(expected), "Incorrect shared nine-tool set.");
+        string[] titles = ["List databases", "List schemas", "List objects", "Get object details", "Execute SQL", "Explain query", "Get top queries", "Analyze indexes", "Analyze database health"];
+        foreach ((string name, string title) in expected.Zip(titles))
+            Check.That(tools.Single(tool => tool!["name"].Text() == name)!["title"]?.Text() == title, $"The client was not told the title of {name}.");
         foreach (JsonNode? tool in tools)
         {
             // Restricted mode: no tool may advertise writes or destructive effects.
