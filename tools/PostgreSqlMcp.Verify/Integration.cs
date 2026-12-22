@@ -55,6 +55,7 @@ internal static class Integration
             Check.Confidential(client.StandardError, "reader-disposable", "sensitive-error-marker", "sensitive-hint-marker", "sensitive-result-marker");
         }
         Console.WriteLine("PASS PostgreSQL error and trace-level request/result confidentiality");
+        await ConnectionRetryChecks.RunAsync(command, environment, fixture, "Username=mcp_reader;Password=reader-disposable;Database=tenant_a");
         await NameSuggestionChecks.RunAsync(command, environment, fixture, connection);
         await VerifyWritesAsync(command, environment, fixture.Port);
         await VerifyConfigurationAsync(command, environment, targets, connection);

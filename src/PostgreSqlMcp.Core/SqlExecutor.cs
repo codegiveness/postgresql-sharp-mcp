@@ -3,6 +3,7 @@
 
 using System.Buffers;
 using System.Data;
+using System.Net.Sockets;
 using System.Text.Json;
 using Npgsql;
 
@@ -10,6 +11,7 @@ namespace PostgreSqlMcp.Core;
 
 public sealed class SqlExecutor(ServerOptions options, DatabaseRegistry registry) : IDisposable
 {
+    private const int OpenRetryDelayMilliseconds = 250;
     private readonly SemaphoreSlim _calls = new(options.MaxConcurrentCalls);
 
     public Task<QueryPage> QueryAsync(string database, string sql, IReadOnlyDictionary<string, object?>? parameters = null,
@@ -94,8 +96,24 @@ public sealed class SqlExecutor(ServerOptions options, DatabaseRegistry registry
 
     private static async Task<NpgsqlConnection> OpenAsync(DatabaseRegistry.SourceEntry source, string profile, string connectionString, CancellationToken token)
     {
-        try { return await source.Source.OpenConnectionAsync(token).ConfigureAwait(false); }
+        try
+        {
+            try { return await source.Source.OpenConnectionAsync(token).ConfigureAwait(false); }
+            catch (Exception ex) when (IsTransientOpenFailure(ex)) { await Task.Delay(OpenRetryDelayMilliseconds, token).ConfigureAwait(false); }
+            // Only opening is retried: once a statement was sent, it may have been committed even if its connection failed.
+            return await source.Source.OpenConnectionAsync(token).ConfigureAwait(false);
+        }
         catch (NpgsqlException ex) when (TlsPolicy.Explain(ex, profile, connectionString) is { } tls) { throw tls; }
+    }
+
+    /// <summary>A failure that can pass by itself within moments: a server that is starting, stopping or full, or a network path that is down.</summary>
+    private static bool IsTransientOpenFailure(Exception failure)
+    {
+        if (failure is PostgresException refused)
+            return refused.SqlState is PostgresErrorCodes.CannotConnectNow or PostgresErrorCodes.TooManyConnections;
+        // Npgsql wraps a socket failure once while connecting and twice while reading, and sometimes not at all.
+        SocketException? socket = failure as SocketException ?? failure.InnerException as SocketException ?? failure.InnerException?.InnerException as SocketException;
+        return socket?.SocketErrorCode is SocketError.ConnectionRefused or SocketError.ConnectionReset or SocketError.HostUnreachable or SocketError.NetworkUnreachable;
     }
 
     public void Dispose() => _calls.Dispose();
