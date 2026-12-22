@@ -17,7 +17,7 @@ namespace PostgreSqlMcp.Tools;
 [McpServerToolType]
 public sealed partial class PlanTools(SqlExecutor executor, ServerOptions options)
 {
-    [McpServerTool(Name = "explain_query", ReadOnly = true, Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = "explain_query", Title = "Explain query", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Real PostgreSQL JSON plan or compact summary. Optional ANALYZE executes inside READ ONLY. Supplied CREATE INDEX candidates use installed HypoPG in one session, compare estimated costs, and are always cleaned up; never permanent DDL.")]
     public Task<CallToolResult> ExplainQuery(
         [Description(ParameterText.Database)] string database,

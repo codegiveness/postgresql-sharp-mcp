@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Tool titles:** every tool now has a human-readable title, such as "List objects" or "Execute SQL", so MCP clients that show titles no longer show only the raw name. Tool names, parameters and descriptions are unchanged.
+
 ## 0.7.6 - 2026-12-22
 
 Wrong-name errors now carry the real names. No tool, parameter, environment variable, CLI flag, successful output or access default changes.
