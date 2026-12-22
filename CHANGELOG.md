@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.7.6 - 2026-12-22
+
+Wrong-name errors now carry the real names. No tool, parameter, environment variable, CLI flag, successful output or access default changes.
 
 - **Real names in wrong-name errors:** when `execute_sql` or `explain_query` SQL names a column that does not exist (`42703`), the error adds `available_columns` with the real columns of the table it refers to, or of every table in scope for an unqualified column. For a table that does not exist (`42P01`) it adds `similar_relations` with similar table and view names and their schemas. Existing error fields are unchanged.
 - The new fields contain identifiers only, limited to names the connected role has a privilege on, and never data values, query literals, comments or default expressions. They are bounded, with `truncated` flags, and left out when the table is not certain, when the error comes from inside a routine, or when the read-only lookup fails or exceeds about one second. Successful queries run no extra query.
