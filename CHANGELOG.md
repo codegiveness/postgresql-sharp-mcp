@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Reviewed network hosts:** new `verify endpoints`, run in the CI job `workflow-audit`, fails when a tracked file outside Markdown and `LICENSES/` names a host in a URL, or a Dockerfile or workflow in an image reference, that is not in `.github/endpoint-allowlist.txt`. Repository tooling only; the server is unchanged.
+
 ## 0.7.6 - 2026-12-22
 
 Wrong-name errors now carry the real names. No tool, parameter, environment variable, CLI flag, successful output or access default changes.
