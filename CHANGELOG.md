@@ -5,6 +5,7 @@
 - **CI status:** the macOS installation check has its own workflow, so a shortage of GitHub macOS machines no longer shows the CI badge as failing. The check itself is unchanged. Repository process only.
 - **README:** the project badges include the TensorBlock MCP Index listing.
 - **Clear argument errors:** a tool call that leaves out a required argument or sends a value of the wrong type now returns the usual structured error with the new code `invalid_arguments`. Its message names the argument and the expected type, and never repeats the value. Before, the only answer was `An error occurred invoking '<tool>'.` Calls that worked before, including numbers sent as text such as `"limit":"2"`, still work.
+- **`null` options:** `null` for `format` (`explain_query`), `section` (`analyze_db_health`) or `order_by` (`get_top_queries`) now returns `invalid_arguments` instead of `internal_error`.
 - **Failed calls in the log:** the server writes a log entry to stderr for each failed tool call, with the tool name, error code, SQLSTATE and exception type only. Unexpected server failures (`internal_error`) show at the default log level; expected ones need `POSTGRES_LOG_LEVEL=information`.
 
 ## 0.7.8 - 2026-12-24

@@ -48,13 +48,16 @@ internal static class ToolArguments
             {
                 if (!parameter.HasDefaultValue) return $"Missing required argument '{parameter.Name}'.";
             }
-            // The SDK binds null to any string parameter, and the tools answer that themselves. Only the database must be a string for that,
-            // because every reply names it.
-            else if (!CanBind(value, parameter.ParameterType) || (parameter.Name == Database && value.ValueKind == JsonValueKind.Null))
+            else if (!CanBind(value, parameter.ParameterType) || (value.ValueKind == JsonValueKind.Null && RejectsNull(tool.ProtocolTool.Name, parameter.Name!)))
                 return $"Argument '{parameter.Name}' has a wrong type or value; expected {TypeName(property)}.";
         }
         return null;
     }
+
+    // The SDK binds null to any string parameter, and most tools answer that with their own error code. These cannot: every reply
+    // names the database, and the three options are read without a null check.
+    private static bool RejectsNull(string tool, string parameter) =>
+        parameter == Database || (tool, parameter) is ("explain_query", "format") or ("analyze_db_health", "section") or ("get_top_queries", "order_by");
 
     /// <summary>Uses the conversion of the SDK's own binder, so that whatever it accepts, such as a quoted number, is accepted here.</summary>
     private static bool CanBind(JsonElement value, Type type)

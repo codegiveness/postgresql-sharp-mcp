@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using PostgreSqlMcp.Core;
@@ -87,6 +88,7 @@ public sealed class ArgumentErrorTests
     [InlineData("explain_query", """{"database":"other","sql":"SELECT 1","format":"xml"}""", "invalid_format")]
     [InlineData("explain_query", """{"database":"other","sql":null}""", "invalid_sql")]
     [InlineData("execute_sql", """{"database":"other","sql":"SELECT $1","parameters":[{"k":1}]}""", "invalid_parameters")]
+    [InlineData("get_object_details", """{"database":"other","schema":"a","name":"b","section":null}""", "invalid_section")]
     public async Task Arguments_the_binder_accepts_still_reach_the_tool(string tool, string arguments, string code)
     {
         await using ToolCallHost host = await ToolCallHost.StartAsync();
@@ -94,6 +96,22 @@ public sealed class ArgumentErrorTests
         JsonElement reply = await host.FailAsync(tool, arguments);
 
         Assert.Equal(code, reply.GetProperty("error").GetProperty("code").GetString());
+    }
+
+    [Theory]
+    [InlineData("explain_query", """{"database":"other","sql":"SELECT 1","format":null}""", "format")]
+    [InlineData("analyze_db_health", """{"database":"other","section":null}""", "section")]
+    [InlineData("get_top_queries", """{"database":"other","order_by":null}""", "order_by")]
+    public async Task A_null_option_is_an_argument_error_and_not_a_server_failure(string tool, string arguments, string argument)
+    {
+        await using ToolCallHost host = await ToolCallHost.StartAsync();
+
+        JsonElement reply = await host.FailAsync(tool, arguments);
+
+        Assert.Equal("other", reply.GetProperty("database").GetString());
+        Assert.Equal("invalid_arguments", reply.GetProperty("error").GetProperty("code").GetString());
+        Assert.Equal($"Argument '{argument}' has a wrong type or value; expected string.", reply.GetProperty("error").GetProperty("message").GetString());
+        Assert.Equal(LogLevel.Information, Assert.Single(host.Logs.Own).Level);
     }
 
     [Fact]
