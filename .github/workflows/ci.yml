@@ -102,13 +102,10 @@ jobs:
       - name: Real PostgreSQL MCP integration
         run: dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- integration
   native-install:
-    name: Native installation (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    # The same check for macOS is in macos.yml.
+    name: Native installation (windows-latest)
+    runs-on: windows-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
     env:
       RestoreLockedMode: 'true'
     steps:

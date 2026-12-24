@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **CI status:** the macOS installation check has its own workflow, so a shortage of GitHub macOS machines no longer shows the CI badge as failing. The check itself is unchanged. Repository process only.
+- **README:** the project badges include the TensorBlock MCP Index listing.
+
 ## 0.7.8 - 2026-12-24
 
 No tool name, parameter, environment variable, default or output field changes.
