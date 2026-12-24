@@ -1,5 +1,5 @@
 <Project>
-  <!-- The SDK adds the trimmer package in the version it was built with, and the per-RID lock files record it. CI installs the newest
+  <!-- The SDK adds the trimmer package in the version it was built with, and the lock files record it (the per-RID, tool and src graphs). CI installs the newest
        11.0.x SDK, so without this pin an SDK patch would fail every locked restore. Change it together with the lock files. -->
   <Target Name="PinTrimmerVersion" BeforeTargets="ProcessFrameworkReferences">
     <ItemGroup>

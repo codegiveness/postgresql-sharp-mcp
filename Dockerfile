@@ -1,6 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:11.0@sha256:2a660309f71c98a08ed4f643fa97af262918c1ceb692121c05b08ad9b5e36e01 AS build
 WORKDIR /source
-COPY .editorconfig global.json Directory.Build.props Directory.Packages.props nuget.config postgresql-sharp-mcp.slnx ./
+COPY .editorconfig global.json Directory.Build.props Directory.Build.targets Directory.Packages.props nuget.config postgresql-sharp-mcp.slnx ./
 COPY src/ ./src/
 COPY README.md SECURITY.md CONTRIBUTING.md LICENSE THIRD-PARTY-NOTICES.md ./
 COPY LICENSES/ ./LICENSES/
