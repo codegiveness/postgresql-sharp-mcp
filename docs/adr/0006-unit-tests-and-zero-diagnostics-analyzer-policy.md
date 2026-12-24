@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (lands in 0.7.3; not yet in a released version at the time of writing)
+Accepted
 
 ## Context
 
@@ -30,4 +30,4 @@ For release 0.7.3, as repository engineering with no change to MCP tools, the SQ
 ## Evidence
 
 - [`.editorconfig`](../../.editorconfig), the `dotnet format` step in [ci.yml](../../.github/workflows/ci.yml), and the absence of a test project in [postgresql-sharp-mcp.slnx](../../postgresql-sharp-mcp.slnx) at 0.7.2.
-- No commit exists for this decision yet; link it here when the 0.7.3 change merges.
+- Shipped in [CHANGELOG 0.7.3](../../CHANGELOG.md) by commit `d97c777` ([#92](https://github.com/codegiveness/postgresql-sharp-mcp/pull/92)).
