@@ -95,8 +95,7 @@ internal static class ProcessRunner
         if (spec.ClearEnvironment) info.Environment.Clear();
         if (spec.Environment is not null)
             foreach ((string key, string? value) in spec.Environment)
-                if (value is null) info.Environment.Remove(key);
-                else info.Environment[key] = value;
+                info.Environment[key] = value; // null removes the variable
         var process = new Process { StartInfo = info };
         try
         {
