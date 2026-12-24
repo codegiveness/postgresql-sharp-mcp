@@ -22,6 +22,9 @@ public static class ToolRegistration
         Add<SqlTools>(services, options);
         Add<PlanTools>(services, options);
         Add<OpsTools>(services, options);
+        services.AddSingleton<ToolReply>();
+        services.AddOptions<McpServerOptions>().Configure<ToolReply>(static (server, reply) =>
+            server.Filters.Request.CallToolFilters.Add(next => ToolArguments.Check(next, reply)));
         return services;
     }
 

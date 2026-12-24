@@ -10,7 +10,7 @@ using PostgreSqlMcp.Core;
 namespace PostgreSqlMcp.Tools;
 
 [McpServerToolType]
-public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, DatabaseRegistry registry)
+public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, DatabaseRegistry registry, ToolReply reply)
 {
     private readonly SqlExecutor _executor = executor;
     private readonly ServerOptions _options = options;
@@ -20,7 +20,7 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
     [Description("Discover accessible databases from the live PostgreSQL catalog, with paging and is_current. Optional target selects a configured connection profile; newly accessible databases need no configuration edit.")]
     public Task<CallToolResult> ListDatabases([Description(ParameterText.Limit)] int? limit = null,
         [Description(ParameterText.Offset)] int offset = 0, [Description(ParameterText.Target)] string? target = null, CancellationToken ct = default) =>
-        ToolReply.Run("", async () =>
+        reply.Run("list_databases", "", async () =>
         {
             ct.ThrowIfCancellationRequested();
             ValidatePage(limit, offset);
@@ -63,7 +63,7 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
         [Description(ParameterText.Offset)] int offset = 0,
         [Description(ParameterText.IncludeSystem)] bool include_system = false,
         [Description(ParameterText.Target)] string? target = null,
-        CancellationToken ct = default) => ToolReply.Run(database, async () =>
+        CancellationToken ct = default) => reply.Run("list_schemas", database, async () =>
         {
             ValidatePage(limit, offset);
             return await _executor.QueryAsync(database, SchemasSql, new Dictionary<string, object?>
@@ -84,7 +84,7 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
         [Description(ParameterText.Offset)] int offset = 0,
         [Description(ParameterText.IncludeSystem)] bool include_system = false,
         [Description(ParameterText.Target)] string? target = null,
-        CancellationToken ct = default) => ToolReply.Run(database, async () =>
+        CancellationToken ct = default) => reply.Run("list_objects", database, async () =>
         {
             ValidatePage(limit, offset);
             string? objectType = NormalizeType(type);
@@ -110,7 +110,7 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
         [Description("Optional object type (as in list_objects), useful when a relation and routine share a name.")] string? type = null,
         [Description(ParameterText.IncludeSystem)] bool include_system = false,
         [Description(ParameterText.Target)] string? target = null,
-        CancellationToken ct = default) => ToolReply.Run(database, async () =>
+        CancellationToken ct = default) => reply.Run("get_object_details", database, async () =>
         {
             ValidatePage(limit, offset);
             if (string.IsNullOrEmpty(schema) || string.IsNullOrEmpty(name))

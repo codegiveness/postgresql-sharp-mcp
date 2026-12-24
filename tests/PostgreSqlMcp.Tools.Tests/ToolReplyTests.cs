@@ -4,29 +4,31 @@
 using System.Collections.ObjectModel;
 using System.Net.Sockets;
 using System.Text.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Protocol;
 using Npgsql;
+using PostgreSqlMcp.Core;
 
-namespace PostgreSqlMcp.Core.Tests;
+namespace PostgreSqlMcp.Tools.Tests;
 
 /// <summary>
 /// The reply envelope and the rule that provider text never reaches the caller unless PostgreSQL located it inside the
-/// caller's own statement. <see cref="ToolReply"/> keeps its limits in static state, so each test configures what it needs;
-/// xunit runs the tests of one class one after another.
+/// caller's own statement.
 /// </summary>
 public sealed class ToolReplyTests
 {
     private const string Secret = "synthetic-secret-value";
+    private const string Tool = "execute_sql";
 
-    public ToolReplyTests() => Configure(unrestricted: true, maxResultBytes: 65536);
+    private static readonly ToolReply Reply = Configure(unrestricted: true, maxResultBytes: 65536);
 
-    private static void Configure(bool unrestricted, int maxResultBytes) =>
-        ToolReply.Configure(new ServerOptions
+    private static ToolReply Configure(bool unrestricted, int maxResultBytes) =>
+        new(new ServerOptions
         {
             Targets = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>()),
             Unrestricted = unrestricted,
             MaxResultBytes = maxResultBytes
-        });
+        }, NullLogger<ToolReply>.Instance);
 
     private static JsonElement Json(CallToolResult result)
     {
@@ -45,14 +47,14 @@ public sealed class ToolReplyTests
         new(message, "ERROR", "ERROR", sqlState, detail: Secret, hint: hint, position: position, internalPosition: 0, internalQuery: internalQuery, where: where,
             schemaName: null, tableName: null, columnName: null, dataTypeName: null, constraintName: constraint, file: null, line: null, routine: null);
 
-    private static Task<CallToolResult> Run(Exception failure) => ToolReply.Run("app", () => throw failure);
+    private static Task<CallToolResult> Run(Exception failure, ToolReply? reply = null) => (reply ?? Reply).Run(Tool, "app", () => throw failure);
 
     [Fact]
     public void Success_uses_snake_case_and_omits_null_members()
     {
         var page = new QueryPage("app", [new ColumnInfo("id", "int4")], [[1, "a", null]], null, 0, null, false, null, []);
 
-        CallToolResult result = ToolReply.Success(page, "app");
+        CallToolResult result = Reply.Success(Tool, page, "app");
 
         Assert.False(result.IsError);
         JsonElement json = Json(result);
@@ -72,7 +74,7 @@ public sealed class ToolReplyTests
     {
         var page = new QueryPage("app", [], [], 5, 100, 200, true, "max_rows", [new CellClip(0, 1)]);
 
-        JsonElement json = Json(ToolReply.Success(page, "app"));
+        JsonElement json = Json(Reply.Success(Tool, page, "app"));
 
         Assert.Equal(5, json.GetProperty("rows_affected").GetInt32());
         Assert.Equal(100, json.GetProperty("offset").GetInt32());
@@ -85,7 +87,7 @@ public sealed class ToolReplyTests
     [Fact]
     public void Success_carries_the_same_json_as_text_and_structured_content()
     {
-        CallToolResult result = ToolReply.Success(new { value = 1 }, "app");
+        CallToolResult result = Reply.Success(Tool, new { value = 1 }, "app");
 
         Assert.Equal("""{"value":1}""", Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text);
         Assert.NotNull(result.StructuredContent);
@@ -94,7 +96,7 @@ public sealed class ToolReplyTests
     [Fact]
     public void Non_finite_numbers_are_written_as_named_literals()
     {
-        JsonElement json = Json(ToolReply.Success(new { v = double.NaN, w = double.PositiveInfinity }));
+        JsonElement json = Json(Reply.Success(Tool, new { v = double.NaN, w = double.PositiveInfinity }));
 
         Assert.Equal("NaN", json.GetProperty("v").GetString());
         Assert.Equal("Infinity", json.GetProperty("w").GetString());
@@ -103,10 +105,10 @@ public sealed class ToolReplyTests
     [Fact]
     public void A_result_over_the_byte_budget_becomes_a_result_too_large_error()
     {
-        Configure(unrestricted: true, maxResultBytes: 4096);
+        ToolReply reply = Configure(unrestricted: true, maxResultBytes: 4096);
         // {"v":"..."} adds 8 bytes around the text, so 4088 characters fill the budget exactly.
-        CallToolResult fits = ToolReply.Success(new { v = new string('x', 4088) }, "app");
-        CallToolResult over = ToolReply.Success(new { v = new string('x', 4089) }, "app");
+        CallToolResult fits = reply.Success(Tool, new { v = new string('x', 4088) }, "app");
+        CallToolResult over = reply.Success(Tool, new { v = new string('x', 4089) }, "app");
 
         Assert.False(fits.IsError);
         JsonElement error = ErrorOf(over);
@@ -117,9 +119,9 @@ public sealed class ToolReplyTests
     [Fact]
     public void The_budget_counts_utf8_bytes_not_characters()
     {
-        Configure(unrestricted: true, maxResultBytes: 4096);
+        ToolReply reply = Configure(unrestricted: true, maxResultBytes: 4096);
 
-        CallToolResult over = ToolReply.Success(new { v = new string('é', 2045) }, "app");
+        CallToolResult over = reply.Success(Tool, new { v = new string('é', 2045) }, "app");
 
         Assert.True(over.IsError);
     }
@@ -127,7 +129,7 @@ public sealed class ToolReplyTests
     [Fact]
     public void Error_has_code_message_and_sql_state()
     {
-        JsonElement json = Json(ToolReply.Error("app", "postgresql_error", "boom", "23505"));
+        JsonElement json = Json(Reply.Error(Tool, "app", new("postgresql_error", "boom", "23505")));
 
         Assert.Equal("app", json.GetProperty("database").GetString());
         JsonElement error = json.GetProperty("error");
@@ -141,7 +143,7 @@ public sealed class ToolReplyTests
     [Fact]
     public void Error_text_is_bounded()
     {
-        JsonElement json = Json(ToolReply.Error(new string('d', 200), "x", new string('m', 800)));
+        JsonElement json = Json(Reply.Error(Tool, new string('d', 200), new("x", new string('m', 800))));
 
         Assert.Equal(new string('d', 128) + "… [truncated]", json.GetProperty("database").GetString());
         Assert.Equal(new string('m', 768) + "… [truncated]", json.GetProperty("error").GetProperty("message").GetString());
@@ -150,7 +152,7 @@ public sealed class ToolReplyTests
     [Fact]
     public async Task Run_wraps_a_successful_action()
     {
-        CallToolResult result = await ToolReply.Run("app", () => Task.FromResult<object>(new { ok = true }));
+        CallToolResult result = await Reply.Run(Tool, "app", () => Task.FromResult<object>(new { ok = true }));
 
         Assert.False(result.IsError);
         Assert.True(Json(result).GetProperty("ok").GetBoolean());
@@ -217,16 +219,14 @@ public sealed class ToolReplyTests
     [Fact]
     public async Task A_rejected_write_message_depends_on_the_access_mode()
     {
-        Configure(unrestricted: true, maxResultBytes: 65536);
-        string unrestricted = await ErrorMessage("25006");
-        Configure(unrestricted: false, maxResultBytes: 65536);
-        string restricted = await ErrorMessage("25006");
+        string unrestricted = await ErrorMessage("25006", Configure(unrestricted: true, maxResultBytes: 65536));
+        string restricted = await ErrorMessage("25006", Configure(unrestricted: false, maxResultBytes: 65536));
 
         Assert.Contains("retry execute_sql with read_only=false", unrestricted, StringComparison.Ordinal);
         Assert.Contains("restricted access mode and refuses writes", restricted, StringComparison.Ordinal);
         Assert.DoesNotContain("read_only=false", restricted, StringComparison.Ordinal);
 
-        static async Task<string> ErrorMessage(string state) => ErrorOf(await Run(Postgres("x", state))).GetProperty("message").GetString()!;
+        static async Task<string> ErrorMessage(string state, ToolReply reply) => ErrorOf(await Run(Postgres("x", state), reply)).GetProperty("message").GetString()!;
     }
 
     [Fact]
@@ -266,9 +266,9 @@ public sealed class ToolReplyTests
         const string statement = "SELECT 1 FORM t";
         PostgresException failure = Postgres("syntax error at or near \"FORM\"", "42601", hint: "Did you mean FROM?", position: 12);
 
-        JsonElement error = ErrorOf(await ToolReply.Run("app", () =>
+        JsonElement error = ErrorOf(await Reply.Run(Tool, "app", () =>
         {
-            ToolReply.MarkStatementPosition(failure, 0, statement);
+            StatementErrors.MarkStatementPosition(failure, 0, statement);
             throw failure;
         }));
 
@@ -302,9 +302,9 @@ public sealed class ToolReplyTests
     {
         PostgresException failure = Postgres($"column \"{Secret}\" does not exist", "42703", position: 8, where: "PL/pgSQL function f() line 3");
 
-        JsonElement error = ErrorOf(await ToolReply.Run("app", () =>
+        JsonElement error = ErrorOf(await Reply.Run(Tool, "app", () =>
         {
-            ToolReply.MarkStatementPosition(failure, 0, "SELECT f()");
+            StatementErrors.MarkStatementPosition(failure, 0, "SELECT f()");
             throw failure;
         }));
 
@@ -323,9 +323,9 @@ public sealed class ToolReplyTests
         string statement = new('a', statementLength);
         PostgresException failure = Postgres("syntax error", "42601", position: serverPosition);
 
-        JsonElement error = ErrorOf(await ToolReply.Run("app", () =>
+        JsonElement error = ErrorOf(await Reply.Run(Tool, "app", () =>
         {
-            Assert.False(ToolReply.MarkStatementPosition(failure, prefix, statement));
+            Assert.False(StatementErrors.MarkStatementPosition(failure, prefix, statement));
             throw failure;
         }));
 
@@ -340,8 +340,8 @@ public sealed class ToolReplyTests
         PostgresException inside = Postgres("syntax error", "42601", position: 1);
         PostgresException beyond = Postgres("syntax error", "42601", position: 2);
 
-        JsonElement first = ErrorOf(await ToolReply.Run("app", () => { ToolReply.MarkStatementPosition(inside, 0, "😀"); throw inside; }));
-        JsonElement second = ErrorOf(await ToolReply.Run("app", () => { ToolReply.MarkStatementPosition(beyond, 0, "😀"); throw beyond; }));
+        JsonElement first = ErrorOf(await Reply.Run(Tool, "app", () => { StatementErrors.MarkStatementPosition(inside, 0, "😀"); throw inside; }));
+        JsonElement second = ErrorOf(await Reply.Run(Tool, "app", () => { StatementErrors.MarkStatementPosition(beyond, 0, "😀"); throw beyond; }));
 
         Assert.True(first.TryGetProperty("position", out _));
         Assert.False(second.TryGetProperty("position", out _));
@@ -352,7 +352,7 @@ public sealed class ToolReplyTests
     {
         PostgresException failure = Postgres(new string('m', 600), "42601", hint: new string('h', 600), position: 1);
 
-        JsonElement error = ErrorOf(await ToolReply.Run("app", () => { ToolReply.MarkStatementPosition(failure, 0, "SELECT 1"); throw failure; }));
+        JsonElement error = ErrorOf(await Reply.Run(Tool, "app", () => { StatementErrors.MarkStatementPosition(failure, 0, "SELECT 1"); throw failure; }));
 
         Assert.Equal(new string('m', 512) + "… [truncated]", error.GetProperty("server_message").GetString());
         Assert.Equal(new string('h', 512) + "… [truncated]", error.GetProperty("server_hint").GetString());

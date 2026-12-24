@@ -7,37 +7,18 @@ using Npgsql;
 namespace PostgreSqlMcp.Core.Tests;
 
 /// <summary>
-/// <see cref="ServerOptions.Parse"/> reads process-wide POSTGRES_* variables, so every call goes through <see cref="Parse"/>,
-/// which serializes access, starts from a clean slate and restores the previous values. All values here are synthetic.
+/// Every call goes through <see cref="Parse"/>, which supplies the POSTGRES_* variables from a dictionary, so the process
+/// environment is neither read nor changed. All values here are synthetic.
 /// </summary>
 public sealed class ServerOptionsTests
 {
     private const string Conn = "Host=db.example.test;Database=app;Username=reader;Password=synthetic-pw";
     private const string Secret = "synthetic-secret-value";
 
-    private static readonly Lock EnvironmentLock = new();
-    private static readonly string[] Variables =
-    [
-        "TARGETS", "TARGETS_FILE", "CONNECTION_STRING", "DATABASES", "REQUIRE_DATABASE_LOCK", "DATABASE_LOCK_MODE", "ACCESS_MODE",
-        "POOL_SIZE", "QUERY_TIMEOUT", "MAX_ROWS", "MAX_RESULT_BYTES", "MAX_CELL_CHARS", "MAX_CONCURRENT_CALLS", "LOG_LEVEL"
-    ];
-
     internal static ServerOptions Parse(string[] args, params (string Name, string Value)[] environment)
     {
-        lock (EnvironmentLock)
-        {
-            Dictionary<string, string?> saved = Variables.ToDictionary(name => name, name => Environment.GetEnvironmentVariable("POSTGRES_" + name));
-            try
-            {
-                foreach (string name in Variables) Environment.SetEnvironmentVariable("POSTGRES_" + name, null);
-                foreach ((string name, string value) in environment) Environment.SetEnvironmentVariable("POSTGRES_" + name, value);
-                return ServerOptions.Parse(args);
-            }
-            finally
-            {
-                foreach ((string name, string? value) in saved) Environment.SetEnvironmentVariable("POSTGRES_" + name, value);
-            }
-        }
+        Dictionary<string, string> variables = environment.ToDictionary(static v => "POSTGRES_" + v.Name, static v => v.Value, StringComparer.Ordinal);
+        return ServerOptions.Parse(args, variables.GetValueOrDefault);
     }
 
     private static string Rejected(string[] args, params (string Name, string Value)[] environment)

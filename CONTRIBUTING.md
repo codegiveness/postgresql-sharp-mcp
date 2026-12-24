@@ -6,7 +6,7 @@ Useful contributions fix reproducible problems, improve a real workflow, clarify
 
 Prerequisites:
 
-- .NET 11 SDK **11.0.100 or newer stable 11.0 feature band** and Git, matching `global.json`. SDK-default C# 14 is used; no preview or floating `LangVersion=latest` override. All maintained build, installation, test and release tooling is C#/.NET; Python and Bash are not development prerequisites.
+- .NET 11 SDK **11.0.100 or newer stable 11.0 feature band** and Git, matching `global.json`. SDK-default C# 15 is used; no preview or floating `LangVersion=latest` override. All maintained build, installation, test and release tooling is C#/.NET; Python and Bash are not development prerequisites.
 - Docker with access to a running daemon for the disposable PostgreSQL integration fixture and container checks.
 - Node.js 22 or newer and npm only for npm installation/publication checks. They are not server runtime dependencies.
 - Network access for SDK/package restore, container images and PostgreSQL extension packages.
@@ -237,7 +237,7 @@ The database hostname must be reachable from the container; `localhost` refers t
 
 ## Coding standards
 
-All maintained code is C# on .NET 10 with the SDK-default language version. The style guides are Microsoft's [C# coding conventions](https://learn.microsoft.com/dotnet/csharp/fundamentals/coding-style/coding-conventions) and the [.NET naming guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/naming-guidelines). Contributions must comply with them and with the repository rules below.
+All maintained code is C# on .NET 11 with the SDK-default language version. The style guides are Microsoft's [C# coding conventions](https://learn.microsoft.com/dotnet/csharp/fundamentals/coding-style/coding-conventions) and the [.NET naming guidelines](https://learn.microsoft.com/dotnet/standard/design-guidelines/naming-guidelines). Contributions must comply with them and with the repository rules below.
 
 **Enforced automatically.** The CI `verify` job fails a pull request that violates any of these, and the `main` ruleset requires that job:
 

@@ -52,6 +52,8 @@ internal static class Integration
             await VerifyOperationsAsync(client, fixture);
             await VerifyPlansAsync(client);
             await client.StopAsync();
+            Check.That(client.StandardError.Contains("Tool call failed: tool execute_sql, code postgresql_error, SQLSTATE 22P02, exception PostgresException", StringComparison.Ordinal),
+                "A failed tool call was not logged with its code and SQLSTATE.");
             Check.Confidential(client.StandardError, "reader-disposable", "sensitive-error-marker", "sensitive-hint-marker", "sensitive-result-marker");
         }
         Console.WriteLine("PASS PostgreSQL error and trace-level request/result confidentiality");
@@ -241,6 +243,9 @@ internal static class Integration
         Check.That(explained["position"].Int() == 15 && explained["server_message"].Text().Contains("missing_relation", StringComparison.Ordinal),
             "explain_query did not map the error position past its EXPLAIN prefix.");
         await client.FailsAsync("execute_sql", new { database = "a", sql = "SELECT pg_sleep(10)::text" }, "timeout");
+        await client.FailsAsync("execute_sql", new { database = "a" }, "invalid_arguments");
+        JsonNode mistyped = await client.FailsAsync("execute_sql", new { database = "a", sql = new { text = "sensitive-error-marker" } }, "invalid_arguments");
+        Check.Confidential(mistyped.ToJsonString(), "sensitive-");
         JsonNode quoted = await client.OkAsync("execute_sql", new { database = "a", sql = "SELECT $$a;b$$ AS d, E'escaped\\';still-string' AS e, 'ordinary;string' AS s; -- tail" });
         Check.Equal(quoted["rows"], ExpectedRows.QuotedValues, "Quoted SQL single-statement parsing changed values.");
         Check.Equal((await client.OkAsync("execute_sql", new { database = "a", sql = "SELECT value FROM marker" }))["rows"], ExpectedRows.AOnly, "Read-only protection changed fixture data.");
