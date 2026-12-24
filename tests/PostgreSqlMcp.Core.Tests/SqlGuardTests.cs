@@ -241,4 +241,57 @@ public sealed class SqlGuardTests
         Assert.Equal("ÜBER", FirstKeyword("über(1)"));
         Assert.Equal("SELECT é$1$", SqlGuard.Validate("SELECT é$1$"));
     }
+
+    [Theory]
+    [InlineData("\u00a7")] // Section sign: not a letter in .NET.
+    [InlineData("\u00aa")] // Feminine ordinal indicator.
+    [InlineData("\U0001F600")] // Surrogate pair.
+    [InlineData("t\U0001F600x")]
+    [InlineData("\u0663")] // Arabic-Indic digit: a name character, not a digit, so it can also start a tag.
+    [InlineData("_\u0663")]
+    [InlineData("\u00a0")] // No-break space.
+    public void Dollar_quote_tags_accept_every_non_ascii_character(string tag)
+    {
+        string sql = $"SELECT ${tag}$ a;b ${tag}$ AS v";
+        Assert.Equal(sql, SqlGuard.Validate(sql));
+        Assert.StartsWith(TooManyStatements, Rejected(sql + "; SELECT 2").Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("\u00a7")]
+    [InlineData("\u00aa")]
+    [InlineData("\U0001F600")]
+    [InlineData("\u0663")]
+    [InlineData("\u00a0")]
+    [InlineData("\u0085")]
+    public void Dollar_signs_after_a_non_ascii_name_character_do_not_open_a_quote(string character) =>
+        Assert.StartsWith(TooManyStatements, Rejected($"SELECT 1 AS a{character}$$; CREATE TABLE pwned(i int); --$$").Message, StringComparison.Ordinal);
+
+    [Fact]
+    public void An_ascii_digit_does_not_start_a_dollar_quote_tag() =>
+        Assert.StartsWith(TooManyStatements, Rejected("SELECT $1$ a;b $1$").Message, StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("\u00a0")]
+    [InlineData("\u0085")]
+    [InlineData("\u2003")]
+    [InlineData("\u3000")]
+    public void Non_ascii_spaces_are_name_characters(string space)
+    {
+        Assert.Equal($"{space}SELECT", FirstKeyword($"{space}SELECT 1"));
+        Assert.StartsWith(TooManyStatements, Rejected($"SELECT 1;{space}").Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(" ")]
+    [InlineData("\t")]
+    [InlineData("\n")]
+    [InlineData("\v")]
+    [InlineData("\f")]
+    [InlineData("\r")]
+    public void Ascii_whitespace_separates_tokens(string space)
+    {
+        Assert.Equal("SELECT", FirstKeyword($"{space}SELECT{space}1"));
+        Assert.Equal("SELECT 1", SqlGuard.Validate($"SELECT 1;{space}"));
+    }
 }

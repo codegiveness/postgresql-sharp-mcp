@@ -41,7 +41,6 @@
     <ProjectReference Include="../PostgreSqlMcp.Tools/PostgreSqlMcp.Tools.csproj" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />
-    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />
     <None Include="../../SECURITY.md" Pack="true" PackagePath="/" />
     <None Include="../../CONTRIBUTING.md" Pack="true" PackagePath="/" />

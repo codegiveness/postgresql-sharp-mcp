@@ -145,11 +145,18 @@ builder.Logging.SetMinimumLevel(logLevel).AddConsole(o => o.LogToStandardErrorTh
 // SDK diagnostics include complete JSON-RPC bodies, including SQL, parameters and results.
 // Provider diagnostics may also contain SQL or server-controlled exception text.
 builder.Logging.AddFilter("ModelContextProtocol", LogLevel.None).AddFilter("Npgsql", LogLevel.None);
+// The host logs a failure with its full exception before RunAsync throws it; the fixed line below replaces that by default.
+if (logLevel > LogLevel.Debug) builder.Logging.AddFilter("Microsoft.Extensions.Hosting.Internal.Host", LogLevel.None);
 builder.Services.AddSingleton(options);
 builder.Services.AddSingleton<DatabaseRegistry>();
 builder.Services.AddSingleton<SqlExecutor>();
 builder.Services.AddPostgreSqlTools(options);
 builder.Services.AddMcpServer(o => o.ServerInstructions = ToolRegistration.Instructions(options)).WithStdioServerTransport();
 using IHost host = builder.Build();
-await host.RunAsync();
+try { await host.RunAsync(); }
+catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) // A failed stdio transport.
+{
+    await Console.Error.WriteLineAsync($"[startup] The server stopped on an unrecoverable host error ({ex.GetType().Name}).");
+    return 1;
+}
 return 0;

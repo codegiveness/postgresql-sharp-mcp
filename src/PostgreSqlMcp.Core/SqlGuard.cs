@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 codegiveness
 // SPDX-License-Identifier: MIT
 
+using static PostgreSqlMcp.Core.SqlCharacters;
+
 namespace PostgreSqlMcp.Core;
 
 // This is a statement-boundary lexer, not a SQL authorization parser. PostgreSQL
@@ -18,7 +20,7 @@ public static class SqlGuard
         while (i < sql.Length)
         {
             char c = sql[i];
-            if (char.IsWhiteSpace(c)) { i++; continue; }
+            if (IsSpace(c)) { i++; continue; }
             if (c == '-' && i + 1 < sql.Length && sql[i + 1] == '-')
             { i += 2; while (i < sql.Length && sql[i] != '\n' && sql[i] != '\r') i++; continue; }
             if (c == '/' && i + 1 < sql.Length && sql[i + 1] == '*')
@@ -37,7 +39,7 @@ public static class SqlGuard
             if (c == ';') { terminal = i++; continue; }
             if (c is '\'' or '"')
             {
-                bool escape = c == '\'' && i > 0 && (sql[i - 1] is 'e' or 'E') && (i < 2 || !IsIdentifier(sql[i - 2]));
+                bool escape = c == '\'' && i > 0 && (sql[i - 1] is 'e' or 'E') && (i < 2 || !IsNamePart(sql[i - 2]));
                 char quote = c; i++; bool closed = false;
                 while (i < sql.Length)
                 {
@@ -49,11 +51,11 @@ public static class SqlGuard
                 if (!closed) throw new ToolException("invalid_sql", "Unterminated quoted SQL value.");
                 continue;
             }
-            if (c == '$' && (i == 0 || !IsIdentifier(sql[i - 1])))
+            if (c == '$' && (i == 0 || !IsNamePart(sql[i - 1])))
             {
                 int end = i + 1;
-                if (end < sql.Length && (char.IsLetter(sql[end]) || sql[end] == '_'))
-                { end++; while (end < sql.Length && (char.IsLetterOrDigit(sql[end]) || sql[end] == '_')) end++; }
+                if (end < sql.Length && IsNameStart(sql[end]))
+                { end++; while (end < sql.Length && IsTagPart(sql[end])) end++; }
                 if (end < sql.Length && sql[end] == '$')
                 {
                     string tag = sql[i..(end + 1)];
@@ -62,9 +64,9 @@ public static class SqlGuard
                     i = close + tag.Length; continue;
                 }
             }
-            if (char.IsLetter(c) || c == '_')
+            if (IsNameStart(c))
             {
-                int start = i++; while (i < sql.Length && IsIdentifier(sql[i])) i++;
+                int start = i++; while (i < sql.Length && IsNamePart(sql[i])) i++;
                 first ??= sql[start..i].ToUpperInvariant();
             }
             else i++;
@@ -75,6 +77,4 @@ public static class SqlGuard
         firstKeyword = first;
         return terminal < 0 ? sql : sql[..terminal];
     }
-
-    private static bool IsIdentifier(char c) => char.IsLetterOrDigit(c) || c is '_' or '$';
 }

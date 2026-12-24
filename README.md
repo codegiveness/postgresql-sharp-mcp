@@ -16,7 +16,7 @@ SQL calls are read-only by default, but the server's default access mode permits
 npx -y --allow-scripts=@codegiveness/postgresql-sharp-mcp @codegiveness/postgresql-sharp-mcp@0.7.8 --version
 ```
 
-It should print `postgresql-sharp-mcp 0.7.8.0`. Then register it with your MCP client and enter your connection string: the [quick start](#quick-start) has three steps. Prefer a .NET tool or a standalone archive for Linux, macOS or Windows? See [step 1](#1-install-or-run). To build and run a container image from the Dockerfile, see [CONTRIBUTING.md](CONTRIBUTING.md#self-contained-executable-and-container).
+It should print `postgresql-sharp-mcp 0.7.8.0`. On Linux, you also need the ICU library; see [system requirements](#system-requirements). Then register it with your MCP client and enter your connection string: the [quick start](#quick-start) has three steps. Prefer a .NET tool or a standalone archive for Linux, macOS or Windows? See [step 1](#1-install-or-run). To build and run a container image from the Dockerfile, see [CONTRIBUTING.md](CONTRIBUTING.md#self-contained-executable-and-container).
 
 > **Upgrading from 0.6.0 or earlier?** Since 0.7.0, two 0.6.0 defaults are looser so that a plain connection string works (0.7.1 to 0.7.6 add no database-access behavior change; 0.7.7 only adds one retry when opening a connection fails for a passing reason; 0.7.8 only makes the packages smaller and faster to start): a connection string without `SSL Mode` now uses `Prefer` (TLS when the server offers it, certificate not verified) instead of `VerifyFull`, and the database lock is now advisory by default (the server's tools still enforce the list, but PostgreSQL grant findings are warnings) instead of refusing startup. To keep the 0.6.0 behavior, put `SSL Mode=VerifyFull` in the connection string and set `POSTGRES_DATABASE_LOCK_MODE=strict`; a string with `Root Certificate` and no `SSL Mode` keeps `VerifyFull` unchanged. Run `--validate` before reconnecting, and read [the upgrade note](#upgrading-an-existing-installation), which also covers upgrades from 0.5.0 or earlier.
 
@@ -51,6 +51,19 @@ Every result is a row- and byte-bounded page that the assistant can continue wit
 ### 1. Install or run
 
 Choose **npx** for on-demand execution or a **.NET tool** for a persistent command. Starting with **0.3.3**, npm bundles the .NET runtime: npx requires only Node.js 22+ and npm, not an installed .NET runtime or SDK. The .NET tool, since **0.7.2**, is self-contained and RID-specific (Windows, Linux and macOS on x64, plus Linux and macOS on arm64): it does not need an installed .NET runtime, but installing it needs the [.NET SDK](https://dotnet.microsoft.com/download) 10 or newer (RID-specific tool support). Earlier .NET tool versions still require the .NET 10 runtime.
+
+<a id="system-requirements"></a>**System requirements for the npm package, .NET tool and standalone archives:**
+
+- **Linux: the ICU library (`libicu`).** Without it the server stops at startup with `Couldn't find a valid ICU package` and exit code 134. With the .NET tool and the standalone archives, `--version` still works, so it does not show that ICU is present. With the npm package 0.7.8, installation itself fails with the same message. Minimal systems and containers often lack ICU. Install it with your package manager:
+
+  | Distribution | Command |
+  |---|---|
+  | Ubuntu 24.04 | `sudo apt-get update && sudo apt-get install libicu74` |
+  | Debian 12 | `sudo apt-get update && sudo apt-get install libicu72` |
+  | Fedora | `sudo dnf install libicu` |
+
+  The package name differs in other Debian and Ubuntu releases. The [container image](#other-installation-methods) already includes ICU.
+- **Intel/AMD 64-bit: a CPU that supports `x86-64-v2`.** .NET 11 [does not run on older x64 CPUs](https://learn.microsoft.com/dotnet/core/compatibility/jit/11/minimum-hardware-requirements). `x86-64-v2` includes `SSE4.2` and `POPCNT`; according to Microsoft, the last older chips went out of support around 2013. This applies to Windows, Linux and macOS, and to the container image.
 
 This guide targets **0.7.8**. Registry commands require the corresponding published version; if it is unavailable, [build and install the local npm artifact](CONTRIBUTING.md#build-and-install-package-artifacts). npm **0.3.2** still requires .NET; installing it globally does not remove that prerequisite.
 
@@ -352,6 +365,8 @@ Use your actual paths and keep validation stderr private. Reload the saved MCP c
 | npm install fails with `postgresql-sharp-mcp-npm-install: not found` (or "is not recognized") | npm did not install the platform package for this machine. Remove `--omit=optional`/`--no-optional` and any `omit=optional` npm setting. If a project `package-lock.json` was created on another OS, npm can omit this platform's package ([npm/cli#4828](https://github.com/npm/cli/issues/4828)); delete `node_modules` and the lockfile, then reinstall. Supported platforms are Windows x64, glibc Linux x64/arm64 and macOS x64/arm64; on Alpine/musl, Windows on Arm or other platforms, use the [.NET tool](#1-install-or-run) or a container. |
 | npx or an MCP client's npx entry fails and prints nothing (on Linux, exit code 127) | npx hides install-script output. Rerun the same command in a terminal with `--foreground-scripts` added after `npx -y` to see it, then follow the row above if it shows `postgresql-sharp-mcp-npm-install: not found` (or "is not recognized"), or the installer's own `postgresql-sharp-mcp: ...` message otherwise. |
 | .NET runtime not found | npm 0.3.2 and earlier require .NET; upgrade to 0.3.3 or newer after publication or use a local fixed artifact. The .NET tool before 0.7.2 requires .NET 10 and `DOTNET_ROOT` for custom runtime locations; 0.7.2 and newer bundle the runtime, like npm 0.3.3 and newer and standalone archives. |
+| `Couldn't find a valid ICU package` (exit code 134) on Linux, at server start or during npm installation | Install the ICU library for your distribution; see [system requirements](#system-requirements). |
+| `The current CPU is missing one or more of the baseline instruction sets.` | The x64 CPU does not support `x86-64-v2`, which .NET 11 requires; see [system requirements](#system-requirements). Use a newer machine. |
 | Invalid configuration / missing credentials | Read the `[startup]` line: it names the setting and the expected form (for example a `postgres://` URL, an invalid connection string, a `POSTGRES_DATABASES` value that is not a JSON array, or an unreadable targets file) without showing the value. Repeat the hidden prompt, clear stale credential sources from the shell/client entry, and start a new client from that shell. For files, check the path, JSON escaping and accidental `.txt` extension. |
 | Connection refused, timeout or authentication error | Run `--validate`; check host, port, database, login/password, network/VPN and PostgreSQL access rules. Installing this app does not grant access. |
 | `tls_verification_failed` (certificate validation error) | Only with an explicit `SSL Mode=VerifyCA`/`VerifyFull`: the server certificate is not signed by a trusted CA or does not name the host you connect to. Use the provider's host name and add `Root Certificate=<absolute-path-to-CA-file>`. Do not hide the error by weakening the mode unless you accept an unverified server. `Trust Server Certificate=true` does not bypass `VerifyFull`. |
@@ -368,7 +383,7 @@ Choose one installation method from step 1 and follow the same environment/clien
 
 After publication, get a global npm command with `npm install --global --allow-scripts=@codegiveness/postgresql-sharp-mcp @codegiveness/postgresql-sharp-mcp@0.7.8`, then `postgresql-sharp-mcp --version`. No .NET installation is required. Use `"command": "postgresql-sharp-mcp"` with no `args` in MCP JSON, or its absolute executable path if the client does not inherit npm's global bin directory on PATH.
 
-For a source build, use `dotnet` as MCP `command` and the absolute path to `PostgreSqlMcp.dll` as the first `args` item. Keep nonsensitive settings and launch the client from the prepared shell. Self-contained builds still need native OS libraries; Debian/Ubuntu GSS/Kerberos may require `libgssapi-krb5-2`.
+For a source build, use `dotnet` as MCP `command` and the absolute path to `PostgreSqlMcp.dll` as the first `args` item. Keep nonsensitive settings and launch the client from the prepared shell. Self-contained builds still need native OS libraries: ICU on Linux ([system requirements](#system-requirements)), and Debian/Ubuntu GSS/Kerberos may require `libgssapi-krb5-2`.
 
 The repository's [`server.json`](server.json) describes the npm and NuGet packages and their environment variables in the [MCP registry](https://modelcontextprotocol.io/registry/about) format. It is metadata for clients and registries; it does not itself publish or register anything.
 
