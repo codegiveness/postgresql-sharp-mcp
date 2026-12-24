@@ -62,11 +62,8 @@ public sealed class ToolCallTests
     [Fact]
     public async Task An_unreachable_server_is_a_connection_error_without_connection_details()
     {
-        // Bound but not listening: the port refuses connections and nothing else can take it during the test.
-        using var closed = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-        closed.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-        string address = Loopback(closed);
-        await using InMemoryMcpServer server = await InMemoryMcpServer.StartAsync(InMemoryMcpServer.Options(server: address));
+        // Nothing listens on port 1, so it refuses connections. A socket bound without listening does not: macOS lets them time out.
+        await using InMemoryMcpServer server = await InMemoryMcpServer.StartAsync(InMemoryMcpServer.Options(server: "Host=127.0.0.1;Port=1"));
 
         JsonElement error = await server.CallForErrorAsync("execute_sql", Arguments("execute_sql", "app"));
 
