@@ -3,6 +3,7 @@
 
 using System.Formats.Tar;
 using System.IO.Compression;
+using System.Text;
 
 namespace PostgreSqlMcp.Verify.Tests;
 
@@ -79,6 +80,30 @@ public sealed class ReleaseArchiveTests : IDisposable
             Assert.Equal(TarEntryType.RegularFile, entry.EntryType);
         }
         Assert.Equal(["a.txt", "lib/b.bin", "lib/nested/m.txt", "z.txt"], names);
+    }
+
+    // .NET's PAX writer embeds the process ID in extended-header names, which no comparison within one process can see.
+    [Fact]
+    public void Tar_gz_uses_the_gnu_format_without_pax_headers()
+    {
+        string tree = Tree("gnu", DateTime.UtcNow);
+        string archive = Path.Combine(_root, "gnu.tar.gz");
+
+        ReleaseArchive.CreateTarGz(tree, archive);
+
+        using var gzip = new GZipStream(File.OpenRead(archive), CompressionMode.Decompress);
+        using var tar = new MemoryStream();
+        gzip.CopyTo(tar);
+        Assert.DoesNotContain("PaxHeaders", Encoding.ASCII.GetString(tar.ToArray()), StringComparison.Ordinal);
+        tar.Position = 0;
+        using var reader = new TarReader(tar);
+        int entries = 0;
+        while (reader.GetNextEntry() is { } entry)
+        {
+            entries++;
+            Assert.Equal(TarEntryFormat.Gnu, entry.Format);
+        }
+        Assert.Equal(4, entries);
     }
 
     [Fact]

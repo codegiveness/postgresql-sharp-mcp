@@ -4,7 +4,7 @@ An ADR records one decision that was hard to reverse or easy to forget: the cont
 
 ADRs are numbered sequentially and never deleted. Do not rewrite an accepted ADR to change its decision: write a new one that supersedes it, and set the old one's status to `Superseded by ADR-NNNN`. Small factual corrections (a broken link, a wrong date) are fine.
 
-Records 0001-0005 record decisions that were **already made and shipped**; their evidence is the cited commits and [CHANGELOG.md](../../CHANGELOG.md) entries. Nothing in them is a new policy. ADR 0006 records a decision taken for release 0.7.3 and is `Accepted`, not yet shipped.
+Records 0001-0005 record decisions that were **already made and shipped**; their evidence is the cited commits and [CHANGELOG.md](../../CHANGELOG.md) entries. Nothing in them is a new policy. ADR 0006 shipped in release 0.7.3 and ADR 0007 in release 0.7.8. ADR 0008 keeps behavior that the build already had.
 
 | ADR | Title | Status |
 | --- | --- | --- |
@@ -13,8 +13,9 @@ Records 0001-0005 record decisions that were **already made and shipped**; their
 | [0003](0003-prefer-tls-and-advisory-database-lock-defaults.md) | Beginner-friendly defaults: `SSL Mode=Prefer` and an advisory database lock | Accepted |
 | [0004](0004-self-contained-rid-specific-nuget-tool.md) | The NuGet .NET tool is self-contained and RID-specific | Accepted |
 | [0005](0005-csharp-only-automation.md) | All maintained automation is C#/.NET | Accepted |
-| [0006](0006-unit-tests-and-zero-diagnostics-analyzer-policy.md) | Add unit tests and a zero-diagnostics analyzer policy | Accepted (lands in 0.7.3) |
-| [0007](0007-trimmed-precompiled-self-contained-builds.md) | Trim and precompile every self-contained build, with one program per package | Proposed |
+| [0006](0006-unit-tests-and-zero-diagnostics-analyzer-policy.md) | Add unit tests and a zero-diagnostics analyzer policy | Accepted |
+| [0007](0007-trimmed-precompiled-self-contained-builds.md) | Trim and precompile every self-contained build, with one program per package | Accepted |
+| [0008](0008-fail-every-restore-on-a-nuget-advisory.md) | Fail every restore on a published NuGet advisory | Accepted |
 
 ## Writing a new ADR
 

@@ -17,7 +17,7 @@ Checked against the source of release 0.5.0 (commit `64c55c7`) on 2026-10-11. Th
 ```
 
 - The server has no network listener, no HTTP client, no telemetry and no update check. Its only outbound connections are the PostgreSQL connections the operator configures.
-- stdout carries MCP JSON-RPC and nothing else. Logs and warnings go to stderr, and the MCP SDK's and Npgsql's own log categories are disabled so request/response bodies cannot be logged.
+- stdout carries MCP JSON-RPC and nothing else. Logs and warnings go to stderr, and the MCP SDK's and Npgsql's own log categories are disabled so request/response bodies cannot be logged. A failed tool call logs its tool name, error code, SQLSTATE and exception type name, never its data: `internal_error` at Error, any other failure at Information, below the default level.
 - There is no MCP-level authentication or per-tool authorization. Whoever controls the client controls the server; PostgreSQL roles decide what the configured login may do.
 
 ## Components
@@ -34,13 +34,15 @@ Three projects keep one dependency direction, `Core <- Tools <- App`:
 
 | File | Role |
 |---|---|
-| `ServerOptions.cs` | Parses command-line options, `POSTGRES_*` environment variables, targets JSON/file and the database lock into one immutable options object, enforcing every bound and rejecting conflicting credential sources. |
+| `ServerOptions.cs` | The immutable options object. |
+| `ServerOptionsParser.cs` | Parses command-line options, `POSTGRES_*` environment variables (through a lookup the caller supplies), targets JSON/file and the database lock into `ServerOptions`, enforcing every bound and rejecting conflicting credential sources. |
 | `DatabaseRegistry.cs` | Holds connection profiles. Normalizes each connection string and overrides the settings the server must own (pooling, timeouts, no multiplexing, no error detail, no parameter logging, application name). Enforces the database lock and resolves `target`/`database`. Keeps a bounded least-recently-used cache of Npgsql data sources. |
 | `SqlExecutor.cs` | `SqlExecutor` gates each call (access mode, concurrency limit, one deadline covering queue, connect and execution) and owns the transaction lifecycle. `SqlSession` is the only route to SQL: it validates the statement, batches transaction setup with the first statement, wraps paging and reads results through row, byte, cell and column limits. |
 | `StatementNames.cs`, `NameSuggestions.cs` | After a wrong column or table name, `StatementNames` finds which relation the name refers to and gives up when that is not certain; `NameSuggestions` reads the real names in a separate short `READ ONLY` transaction. |
 | `SqlGuard.cs` | A statement-boundary lexer. Accepts exactly one statement, understands comments, quoted text and dollar quoting, and rejects transaction/session control and some unsupported commands. It is not an authorization parser or a sandbox. |
 | `SqlParameters.cs` | Binds up to 256 JSON scalars to `$1..$n` as text of unknown type. Values are never interpolated into SQL. |
-| `ToolReply.cs` | The result envelope and error mapping. Errors keep the SQLSTATE and a fixed summary; PostgreSQL text is forwarded only where it provably comes from the caller's own statement. Caps the serialized result size. |
+| `ToolError.cs`, `StatementErrors.cs` | The error mapping. Errors keep the SQLSTATE and a fixed summary; PostgreSQL text is forwarded only where it provably comes from the caller's own statement. |
+| `ResultJson.cs` | The JSON format of every result. |
 | `QueryPage.cs` | Result records: columns, rows, truncation, `next_offset`. |
 | `DatabaseLockCheck.cs` | At startup and in `--validate`, checks in PostgreSQL whether a locked login can reach other databases (superuser, server-file roles, `CREATEROLE`/`CREATEDB`, owned or connectable databases, `dblink`/`postgres_fdw`, server-file function grants). In `strict` lock mode (`POSTGRES_DATABASE_LOCK_MODE`) a finding or an unverifiable check refuses startup; in the default `advisory` mode findings are warnings and startup continues. |
 | `SecurityWarnings.cs` | Non-blocking stderr warnings: non-loopback hosts whose `SSL Mode` is not `VerifyCA`/`VerifyFull` (the `Prefer` default included), advisory database-lock findings, and privileged role capabilities. |
@@ -49,6 +51,8 @@ Three projects keep one dependency direction, `Core <- Tools <- App`:
 ### Tools
 
 `ToolRegistration.cs` registers the public methods of four classes and sets the MCP annotations (read-only/destructive) and mode-dependent descriptions and server instructions from the configured access mode, database lock and lock mode.
+
+`ToolReply.cs` builds the MCP result envelope, caps the serialized result size and logs failures. `ToolArguments.cs` is a call-tool filter that checks a call's arguments against the tool's parameters before the tool runs and answers `invalid_arguments`. `PlanSummary.cs` condenses planner JSON to totals and the most expensive nodes.
 
 | Class | Tools |
 |---|---|
@@ -59,11 +63,11 @@ Three projects keep one dependency direction, `Core <- Tools <- App`:
 
 ### App
 
-`Program.cs` prints `--help`/`--version`, parses options, optionally runs `--validate` (a read-only connectivity query plus the privilege/TLS warnings and the lock check; advisory lock findings are warnings, strict findings fail it), and otherwise runs the lock check, registers the services and starts the MCP SDK on stdio. Configuration errors exit with a fixed message on stderr.
+`Program.cs` prints `--help` (the text in `HelpText.cs`) and `--version`, parses options, runs the checks in `StartupChecks.cs`, then registers the services and starts the MCP SDK on stdio. `StartupChecks.cs` holds the log level check, the TLS warnings, the lock check and `--validate` (a read-only connectivity query plus the privilege/TLS warnings and the lock check; advisory lock findings are warnings, strict findings fail it). Configuration errors exit with a fixed message on stderr.
 
 ## Request flow
 
-1. The client sends `tools/call` on stdin; the MCP SDK dispatches it to the tool method.
+1. The client sends `tools/call` on stdin; the MCP SDK dispatches it to the tool method, unless `ToolArguments` finds an argument that cannot be bound.
 2. The tool method runs inside `ToolReply.Run`, which converts every outcome into the JSON envelope.
 3. The tool calls `SqlExecutor`. It resolves `target` and `database` through `DatabaseRegistry`, which rejects anything outside the database lock, and refuses writes in restricted mode.
 4. The call waits for a concurrency slot within its deadline, leases a pooled connection for exactly that physical database (opening one is retried once, after 250 ms, when the failure is transient) and begins a transaction.

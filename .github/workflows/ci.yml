@@ -119,11 +119,12 @@ jobs:
         with:
           node-version: '24'
       - run: dotnet restore postgresql-sharp-mcp.slnx --locked-mode
+      - name: Run unit tests
+        run: dotnet test --solution postgresql-sharp-mcp.slnx -c Release --no-restore
       - run: dotnet run --project tools/PostgreSqlMcp.Build -c Release -- package --output artifacts/packages
       - name: Install and exercise native entrypoints without a database service
         run: dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- packages --artifacts artifacts/packages --installation-only
-  # Fast, Docker-free: the application, npm and MCP registry manifests must repeat one 0.x version, and the offline release regressions
-  # (tag grammar, version mismatch, required-check gate) must hold. Required for merging and for releasing.
+  # Fast, Docker-free: the application, npm and MCP registry manifests must repeat one 0.x version. Required for merging and for releasing.
   version:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -140,5 +141,3 @@ jobs:
         run: dotnet restore tools/PostgreSqlMcp.Verify --locked-mode
       - name: Check version consistency and the 0.x policy
         run: dotnet run --project tools/PostgreSqlMcp.Verify -c Release --no-restore -- version
-      - name: Run offline release regressions
-        run: dotnet run --project tools/PostgreSqlMcp.Verify -c Release --no-restore -- release-regressions

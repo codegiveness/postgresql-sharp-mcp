@@ -10,7 +10,7 @@ using PostgreSqlMcp.Core;
 namespace PostgreSqlMcp.Tools;
 
 [McpServerToolType]
-public sealed class SqlTools(SqlExecutor executor)
+public sealed class SqlTools(SqlExecutor executor, ToolReply reply)
 {
     // Annotations and the access-mode part of the description are set by ToolRegistration from the enforced configuration.
     [McpServerTool(Name = "execute_sql", Title = "Execute SQL", OpenWorld = false)]
@@ -24,6 +24,6 @@ public sealed class SqlTools(SqlExecutor executor)
         [Description(ParameterText.Target)] string? target = null,
         [Description(ParameterText.Values)] JsonElement[]? parameters = null,
         CancellationToken ct = default) =>
-        ToolReply.Run(database, async () => await executor.QueryAsync(database, sql, limit: limit, offset: offset, readOnly: read_only, ct: ct, target: target,
+        reply.Run("execute_sql", database, async () => await executor.QueryAsync(database, sql, limit: limit, offset: offset, readOnly: read_only, ct: ct, target: target,
             callerStatement: true, positional: SqlParameters.Normalize(parameters)));
 }

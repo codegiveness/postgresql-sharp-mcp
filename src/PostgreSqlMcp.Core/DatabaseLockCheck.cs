@@ -99,7 +99,7 @@ public static class DatabaseLockCheck
             }
             catch (ToolException ex) { findings.Add($"target {target}: lock check failed ({ex.Code}): {ex.Message}"); }
             catch (PostgresException ex) { findings.Add($"target {target}: lock check failed (SQLSTATE {ex.SqlState})."); }
-            // A raw SocketException is the same transport failure (see ToolReply.Run).
+            // A raw SocketException is the same transport failure (see ToolError.From).
             catch (Exception ex) when (ex is NpgsqlException or System.Net.Sockets.SocketException) { findings.Add($"target {target}: lock check could not connect or authenticate."); }
             catch (TimeoutException) { findings.Add($"target {target}: lock check timed out."); }
         }

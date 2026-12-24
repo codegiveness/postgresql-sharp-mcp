@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Report trim-unsafe calls at build time; without IsTrimmable, TrimMode=partial still keeps this assembly whole. -->
   <PropertyGroup><EnableTrimAnalyzer>true</EnableTrimAnalyzer></PropertyGroup>
-  <ItemGroup><PackageReference Include="Npgsql" /><PackageReference Include="ModelContextProtocol" /></ItemGroup>
+  <ItemGroup><PackageReference Include="Npgsql" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="PostgreSqlMcp.Core.Tests" /></ItemGroup>
 </Project>

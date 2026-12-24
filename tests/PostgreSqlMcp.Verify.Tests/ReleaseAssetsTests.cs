@@ -10,7 +10,47 @@ public sealed class ReleaseAssetsTests
 
     private static LocalAsset Local(string name, string sha = Digest) => new(name, "/artifacts/" + name, sha);
 
-    private static Task<string> NoRemoteHash(string name) => throw new InvalidOperationException($"Unexpected download of {name}.");
+    // Not an InvalidOperationException, so an unexpected download can never pass for the expected rejection.
+    private static Task<string> NoRemoteHash(string name) => throw new VerificationException($"Unexpected download of {name}.");
+
+    private static LocalAsset[] ReleaseFiles => [Local("a.tar.gz", new string('a', 64)), Local("b.zip", new string('b', 64)), Local("SHA256SUMS", new string('c', 64))];
+
+    private static RemoteAsset Uploaded(string name, char digit) => new(name, "uploaded", "sha256:" + new string(digit, 64));
+
+    [Fact]
+    public async Task A_fresh_release_uploads_every_built_asset()
+    {
+        IReadOnlyList<LocalAsset> plan = await ReleaseAssets.PlanUploadsAsync(ReleaseFiles, [], NoRemoteHash);
+
+        Assert.Equal(["a.tar.gz", "b.zip", "SHA256SUMS"], plan.Select(static asset => asset.Name));
+    }
+
+    [Fact]
+    public async Task A_rerun_uploads_only_the_missing_assets_in_order()
+    {
+        IReadOnlyList<LocalAsset> plan = await ReleaseAssets.PlanUploadsAsync(ReleaseFiles, [Uploaded("a.tar.gz", 'a')], NoRemoteHash);
+
+        Assert.Equal(["b.zip", "SHA256SUMS"], plan.Select(static asset => asset.Name));
+    }
+
+    [Fact]
+    public async Task A_complete_release_uploads_nothing_again() =>
+        Assert.Empty(await ReleaseAssets.PlanUploadsAsync(ReleaseFiles, [Uploaded("a.tar.gz", 'a'), Uploaded("b.zip", 'B'), Uploaded("SHA256SUMS", 'c')], NoRemoteHash));
+
+    [Fact]
+    public async Task One_mismatch_beside_matching_and_missing_assets_stops_the_upload() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(static () =>
+            ReleaseAssets.PlanUploadsAsync(ReleaseFiles, [Uploaded("a.tar.gz", 'a'), Uploaded("SHA256SUMS", 'f')], NoRemoteHash));
+
+    [Fact]
+    public async Task An_incomplete_upload_is_rejected_even_with_a_matching_digest() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(static () =>
+            ReleaseAssets.PlanUploadsAsync(ReleaseFiles, [Uploaded("a.tar.gz", 'a') with { State = "starter" }], NoRemoteHash));
+
+    [Fact]
+    public async Task A_tampered_asset_with_an_unsupported_api_digest_is_rejected() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(static () =>
+            ReleaseAssets.PlanUploadsAsync([Local("b.zip")], [new("b.zip", "uploaded", "sha1:abc")], static _ => Task.FromResult(new string('e', 64))));
 
     [Fact]
     public void Release_json_is_parsed_into_remote_assets()
