@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **npm approval check:** the new release-tool command `npm-ready` tells the maintainer when all five platform packages can really be downloaded, so the main package is not approved too early. Repository process only.
+
 ## 0.7.9 - 2026-12-25
 
 - **CI status:** the macOS installation check has its own workflow, so a shortage of GitHub macOS machines no longer shows the CI badge as failing. The check itself is unchanged. Repository process only.

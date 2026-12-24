@@ -428,6 +428,14 @@ npm.cmd view "$Package@0.7.9" version dist.integrity dist.tarball --registry htt
 npm.cmd view $Package dist-tags --registry https://registry.npmjs.org/
 ```
 
+Before you approve the main package, check from the repository root that the public can download all five platform packages. The checkout must have the version you are releasing:
+
+```powershell
+dotnet run --project tools/PostgreSqlMcp.Release -c Release -- npm-ready
+```
+
+Approve the main package only when this command exits with code 0. npm can show a new version several minutes before its download works, so `npm view` is not enough. The command only reads the public registry: it needs no login and approves nothing.
+
 After approving the main package last, check the public installation:
 
 ```powershell
