@@ -33,6 +33,15 @@ It should print `postgresql-sharp-mcp 0.7.7.0`. Then register it with your MCP c
 
 Every result is a row- and byte-bounded page that the assistant can continue with `next_offset` ([result format](#bounded-results-and-pagination)). The [tool reference](#tools) lists all nine tools and their options.
 
+## Strengths
+
+- **Writes need an explicit request.** `execute_sql` runs in a PostgreSQL `READ ONLY` transaction that is always rolled back. Only a call with `read_only=false` can commit, and [restricted mode](#access-and-resource-boundaries) refuses those calls.
+- **Access can be limited to named databases.** With a [database lock](#database-lock), tools reject every database outside your list before connecting. Advisory mode also warns when the login's PostgreSQL grants reach further; strict mode refuses to start.
+- **One server covers many databases.** Databases are [discovered from the live catalog](#database-selection-and-live-discovery), so new databases and changed grants appear without a restart. Up to 32 connection profiles keep separate hosts and logins apart, and tool calls cannot supply credentials or change a profile's host.
+- **Large results stay manageable.** A page holds at most 1,000 rows and 64 KiB by default. Both limits are [configurable](#bounded-results-and-pagination), and a truncated page states the reason.
+- **Performance questions use PostgreSQL's own evidence.** Plans come from `EXPLAIN`, and index and health reports from the live catalog and statistics. Hypothetical indexes are compared by estimated cost without creating a real index.
+- **The .NET runtime is included.** The npm packages, the .NET tool and the standalone archives all bundle it, so running the server needs no separate .NET installation.
+
 ## Quick start
 
 **For one PostgreSQL server, you need one connection string—not a targets file or an entry for every database.** You also need access to an existing database and an installed MCP client. The walkthrough below uses **OMP**. It stores only the executable path and nonsensitive options in OMP's configuration; you enter credentials privately each session.
