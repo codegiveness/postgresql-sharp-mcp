@@ -4,6 +4,7 @@
 
 - **CI status:** the macOS installation check has its own workflow, so a shortage of GitHub macOS machines no longer shows the CI badge as failing. The check itself is unchanged. Repository process only.
 - **README:** the project badges include the TensorBlock MCP Index listing.
+- **Dependencies:** ModelContextProtocol 2.4.1 → 2.5.0 and Microsoft.Extensions.AI.Abstractions 11.0.1 → 11.1.0. The separate Microsoft.SourceLink.GitHub build package is gone because the .NET SDK includes Source Link. Tools, their parameters and their results are unchanged.
 
 ## 0.7.8 - 2026-12-24
 
