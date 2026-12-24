@@ -12,5 +12,7 @@
   <ItemGroup>
     <!-- Verify compiles the Release helpers (SbomNormalizer, ReleaseAssets, ReleaseArchive) from source, so one reference covers both tools. -->
     <ProjectReference Include="../../tools/PostgreSqlMcp.Verify/PostgreSqlMcp.Verify.csproj" />
+    <!-- ServerExitTests starts the built server from the test output directory. -->
+    <ProjectReference Include="../../src/PostgreSqlMcp/PostgreSqlMcp.csproj" />
   </ItemGroup>
 </Project>
