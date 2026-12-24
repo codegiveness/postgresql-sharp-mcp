@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Protocol;
 using PostgreSqlMcp.Core;
+using PostgreSqlMcp.Tools;
 
 namespace PostgreSqlMcp;
 
@@ -29,10 +31,12 @@ internal sealed class StartupChecks(ServerOptions options, TextWriter error)
     {
         await using var registry = new DatabaseRegistry(options);
         using var executor = new SqlExecutor(options, registry);
+        // The report itself carries the failure, so nothing is logged.
+        var reply = new ToolReply(options, NullLogger<ToolReply>.Instance);
         bool ok = true;
         foreach (string target in registry.TargetNames)
         {
-            CallToolResult result = await ToolReply.Run(target, async () =>
+            CallToolResult result = await reply.Run("--validate", target, async () =>
             {
                 // Validate through the database the server would actually open, never a bootstrap database outside the lock.
                 // The report stays keyed by profile alias; its row names the database actually reached.

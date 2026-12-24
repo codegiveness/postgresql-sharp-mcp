@@ -93,7 +93,7 @@ dotnet_naming_rule.members_pascal.severity = warning
 dotnet_diagnostic.CA1707.severity = none
 
 # Top-level boundaries and cleanup paths that must catch everything: they turn any failure into a redacted reply, an exit code or a cleared pool, so no secret, stack trace or leaked session state escapes.
-[{src/PostgreSqlMcp.Core/ToolReply.cs,src/PostgreSqlMcp.Core/SecurityWarnings.cs,src/PostgreSqlMcp.Tools/PlanTools.cs,tools/**.cs}]
+[{src/PostgreSqlMcp.Tools/ToolReply.cs,src/PostgreSqlMcp.Core/SecurityWarnings.cs,src/PostgreSqlMcp.Tools/PlanTools.cs,tools/**.cs}]
 dotnet_diagnostic.CA1031.severity = none
 
 # DatabaseRegistry owns every NpgsqlDataSource it creates (eviction and DisposeAsync dispose them) and hands each to a SourceEntry, which the analyzer cannot see through.
@@ -103,7 +103,7 @@ dotnet_diagnostic.CA2000.severity = none
 dotnet_diagnostic.CA2213.severity = none
 
 # The tests build a NullReferenceException as an input to the error classifier, which must map any unexpected exception type to a redacted internal_error; nothing throws it.
-[tests/PostgreSqlMcp.Core.Tests/ToolReplyTests.cs]
+[tests/PostgreSqlMcp.Tools.Tests/ToolReplyTests.cs]
 dotnet_diagnostic.CA2201.severity = none
 
 # npm's registry packument requires the SHA-1 `shasum` field next to the SHA-512 integrity; the verifier computes it only to serve that field to npm and never uses it for security.

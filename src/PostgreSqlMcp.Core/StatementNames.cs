@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Text;
+using static PostgreSqlMcp.Core.SqlCharacters;
 
 namespace PostgreSqlMcp.Core;
 
@@ -515,7 +516,7 @@ internal sealed class StatementNames
             char c = sql[i];
             char following = i + 1 < sql.Length ? sql[i + 1] : '\0';
             int start = i;
-            if (c is ' ' or '\t' or '\n' or '\r' or '\f' or '\v') { i++; continue; }
+            if (IsSpace(c)) { i++; continue; }
             if (c == '-' && following == '-')
             {
                 while (i < sql.Length && sql[i] is not ('\n' or '\r')) i++;
@@ -541,7 +542,7 @@ internal sealed class StatementNames
                 if (char.IsAsciiDigit(following)) { while (i < sql.Length && char.IsAsciiDigit(sql[i])) i++; }
                 else
                 {
-                    while (i < sql.Length && IsNamePart(sql[i]) && sql[i] != '$') i++;
+                    while (i < sql.Length && IsTagPart(sql[i])) i++;
                     if (i >= sql.Length || sql[i] != '$') return false;
                     string tag = sql[start..(i + 1)];
                     int close = sql.IndexOf(tag, i + 1, StringComparison.Ordinal);
@@ -632,7 +633,4 @@ internal sealed class StatementNames
         }
         return -1;
     }
-
-    private static bool IsNameStart(char c) => char.IsAsciiLetter(c) || c == '_' || c >= 0x80;
-    private static bool IsNamePart(char c) => IsNameStart(c) || char.IsAsciiDigit(c) || c == '$';
 }

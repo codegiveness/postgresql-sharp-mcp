@@ -10,7 +10,7 @@ using PostgreSqlMcp.Core;
 namespace PostgreSqlMcp.Tools;
 
 [McpServerToolType]
-public sealed class OpsTools(SqlExecutor executor, ServerOptions options)
+public sealed class OpsTools(SqlExecutor executor, ServerOptions options, ToolReply reply)
 {
     [McpServerTool(Name = "analyze_db_health", Title = "Analyze database health", ReadOnly = true, Destructive = false, OpenWorld = false)]
     [Description("Current-database health summary or focused vacuum, index, constraints, sequences, replication, or blocking evidence. Results are paged; no changes are made.")]
@@ -22,7 +22,7 @@ public sealed class OpsTools(SqlExecutor executor, ServerOptions options)
         [Description(ParameterText.Offset)] int offset = 0,
         [Description(ParameterText.Target)] string? target = null,
         CancellationToken ct = default) =>
-        ToolReply.Run(database, async () =>
+        reply.Run("analyze_db_health", database, async () =>
         {
             string sql = section.ToLowerInvariant() switch
             {
@@ -63,7 +63,7 @@ public sealed class OpsTools(SqlExecutor executor, ServerOptions options)
         [Description(ParameterText.Offset)] int offset = 0,
         [Description(ParameterText.Target)] string? target = null,
         CancellationToken ct = default) =>
-        ToolReply.Run(database, async () =>
+        reply.Run("get_top_queries", database, async () =>
         {
             string order = order_by.ToLowerInvariant() switch
             {
@@ -133,7 +133,7 @@ public sealed class OpsTools(SqlExecutor executor, ServerOptions options)
         [Description(ParameterText.Offset)] int offset = 0,
         [Description(ParameterText.Target)] string? target = null,
         CancellationToken ct = default) =>
-        ToolReply.Run(database, async () =>
+        reply.Run("analyze_indexes", database, async () =>
         {
             QueryPage page = await executor.QueryAsync(database, IndexSql, Filters(schema, table), limit, offset, ct: ct, target: target);
             return new

@@ -10,7 +10,7 @@ A repository that ships a C# server also needs build, verification, release, fuz
 
 ## Decision
 
-All maintained implementation, build, verification and automation code is C#/.NET: the tool projects under `tools/` (`Build`, `Verify`, `Release`, `Fuzz`, `NpmInstall`, plus `Shared` source). JSON for npm and workflow/container configuration may invoke external package or runner tools, and workflows may call `dotnet run --project tools/...` and pinned third-party actions. No new JavaScript, Python, Bash or PowerShell launchers or scripts are added. The npm CLI's Node prerequisite is installation-only, not the server runtime.
+All maintained implementation, build, verification and automation code is C#/.NET: the tool projects under `tools/` (`Build`, `Verify`, `Release`, `Fuzz`, plus `Shared` source) and the npm installer, which is part of the server since 0.7.8 ([ADR 0007](0007-trimmed-precompiled-self-contained-builds.md)). JSON for npm and workflow/container configuration may invoke external package or runner tools, and workflows may call `dotnet run --project tools/...` and pinned third-party actions. No new JavaScript, Python, Bash or PowerShell launchers or scripts are added. The npm CLI's Node prerequisite is installation-only, not the server runtime.
 
 ## Alternatives considered
 
