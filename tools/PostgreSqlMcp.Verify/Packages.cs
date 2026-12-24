@@ -414,8 +414,7 @@ internal static class Packages
             HashSet<string> names = await TarNamesAsync(platformTarball, workspacePaths);
             Check.That(legal.All(name => names.Contains("package/" + name)), $"npm {platform.Rid} package lost legal notices.");
             Check.That(names.Contains($"package/{NpmPlatform.RuntimeDirectory}/{platform.Executable("PostgreSqlMcp")}")
-                && names.Contains($"package/{NpmPlatform.RuntimeDirectory}/{platform.Executable("PostgreSqlMcp.NpmInstall")}")
-                && names.Contains($"package/{NpmPlatform.RuntimeDirectory}/PostgreSqlMcp.dll"), $"npm {platform.Rid} package lost its server or installer.");
+                && names.Contains($"package/{NpmPlatform.RuntimeDirectory}/PostgreSqlMcp.dll"), $"npm {platform.Rid} package lost its server.");
             JsonNode manifest = await NpmRegistry.ManifestAsync(platformTarball);
             Check.That(manifest["name"].Text() == platform.PackageName(npmName) && manifest["version"].Text() == version
                 && manifest["os"]!.AsArray().Single().Text() == platform.Os && manifest["cpu"]!.AsArray().Single().Text() == platform.Cpu

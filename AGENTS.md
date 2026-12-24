@@ -17,7 +17,6 @@ This is a short, tool-neutral orientation for any coding agent working on this r
 | `tools/PostgreSqlMcp.Verify` | Verifier: integration, package, SARIF, release and coverage checks |
 | `tools/PostgreSqlMcp.Release` | Release and publication tooling |
 | `tools/PostgreSqlMcp.Fuzz` | Coverage-guided fuzz campaign for the SQL lexer |
-| `tools/PostgreSqlMcp.NpmInstall` | Installer that ships inside the npm platform packages |
 | `tools/Shared` | Source shared by the `tools/` projects (process runner, repository root) |
 | `npm/` | Source `package.json` of the npm main package (built by the builder; do not install it directly) |
 | `docs/` | Architecture, assurance, security posture, roadmap and the git workflow |

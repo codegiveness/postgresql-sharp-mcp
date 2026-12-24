@@ -19,7 +19,7 @@
   "os": ["linux", "darwin", "win32"],
   "cpu": ["x64", "arm64"],
   "scripts": {
-    "postinstall": "postgresql-sharp-mcp-npm-install"
+    "postinstall": "postgresql-sharp-mcp-npm-install --npm-postinstall"
   },
   "optionalDependencies": {
     "@codegiveness/postgresql-sharp-mcp-darwin-arm64": "0.7.7",

@@ -237,7 +237,7 @@ public sealed class SqlSession
         }
         var rowBuffer = new ArrayBufferWriter<byte>();
         using var rowWriter = new Utf8JsonWriter(rowBuffer);
-        JsonSerializer.Serialize(rowWriter, columns, ToolReply.JsonOptions);
+        ToolReply.Write(rowWriter, columns);
         await rowWriter.FlushAsync(ct).ConfigureAwait(false);
         int budget = options.MaxResultBytes - 2048 - rowBuffer.WrittenCount;
         if (budget < 256) throw new ToolException("result_too_wide", "Column metadata exceeds the result budget; select fewer columns.");
@@ -301,7 +301,7 @@ public sealed class SqlSession
             }
             rowBuffer.Clear();
             rowWriter.Reset(rowBuffer);
-            JsonSerializer.Serialize(rowWriter, row, ToolReply.JsonOptions);
+            ToolReply.Write(rowWriter, row);
             await rowWriter.FlushAsync(ct).ConfigureAwait(false);
             int bytes = rowBuffer.WrittenCount + 1 + ((rowClips?.Count ?? 0) * 32);
             if (bytes > budget)

@@ -14,6 +14,7 @@ Records 0001-0005 record decisions that were **already made and shipped**; their
 | [0004](0004-self-contained-rid-specific-nuget-tool.md) | The NuGet .NET tool is self-contained and RID-specific | Accepted |
 | [0005](0005-csharp-only-automation.md) | All maintained automation is C#/.NET | Accepted |
 | [0006](0006-unit-tests-and-zero-diagnostics-analyzer-policy.md) | Add unit tests and a zero-diagnostics analyzer policy | Accepted (lands in 0.7.3) |
+| [0007](0007-trimmed-precompiled-self-contained-builds.md) | Trim and precompile every self-contained build, with one program per package | Proposed |
 
 ## Writing a new ADR
 

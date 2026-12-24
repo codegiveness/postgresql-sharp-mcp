@@ -15,8 +15,7 @@ internal static class PackageBuilder
     private static readonly string[] Notices = ["LICENSE", "THIRD-PARTY-NOTICES.md"];
     private static readonly string[] ServerProjects = ["PostgreSqlMcp", "PostgreSqlMcp.Core", "PostgreSqlMcp.Tools"];
     private static readonly string[] SourceDirectories = ["src", "npm", "tools"];
-    private static readonly string[] RootFiles = [".editorconfig", "Directory.Build.props", "Directory.Packages.props", "global.json", "nuget.config"];
-    private const string InstallerName = "PostgreSqlMcp.NpmInstall";
+    private static readonly string[] RootFiles = [".editorconfig", "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json", "nuget.config"];
     // NuGet otherwise stamps every .nupkg entry with the wall clock. 1980-01-01 is the earliest ZIP time, matching the release archives;
     // the explicit property also wins over a SOURCE_DATE_EPOCH inherited from the environment.
     private const string PackageTimestamp = "1980-01-01T00:00:00Z";
@@ -52,7 +51,6 @@ internal static class PackageBuilder
             StageSources(root, stage);
             // Resolve project identities from the child working directory; macOS temp paths can alias /private/var.
             string server = Path.Combine("src", "PostgreSqlMcp", "PostgreSqlMcp.csproj");
-            string installer = Path.Combine("tools", InstallerName, $"{InstallerName}.csproj");
             var tarballs = new List<string>();
             foreach (NpmPlatform platform in NpmPlatform.All)
             {
@@ -61,9 +59,6 @@ internal static class PackageBuilder
                 string package = Path.Combine(temporary, "npm-" + platform.Rid);
                 string runtime = Path.Combine(package, NpmPlatform.RuntimeDirectory);
                 await DotnetAsync(stage, "publish", server, "-c", "Release", "--self-contained", "true",
-                    $"-p:RuntimeIdentifier={platform.Rid}", $"-p:RuntimeIdentifiers={platform.Rid}", "-p:UseAppHost=true", "-o", runtime);
-                // Both applications share the same packaged runtime, not a system installation.
-                await DotnetAsync(stage, "publish", installer, "-c", "Release", "--self-contained", "true",
                     $"-p:RuntimeIdentifier={platform.Rid}", $"-p:RuntimeIdentifiers={platform.Rid}", "-p:UseAppHost=true", "-o", runtime);
                 StageNotices(stage, package);
                 await File.WriteAllTextAsync(Path.Combine(package, "package.json"), PlatformManifest(metadata.RootElement, name, version, platform));
@@ -138,8 +133,7 @@ internal static class PackageBuilder
             CopyFile(Path.Combine(root, name), Path.Combine(stage, name));
         foreach (string notice in Directory.EnumerateFiles(Path.Combine(root, "LICENSES"), "*.txt"))
             CopyFile(notice, Path.Combine(stage, "LICENSES", Path.GetFileName(notice)));
-        // The installer links tools/Shared/ProcessRunner.cs, so staged builds need it at the same relative path.
-        foreach (string relative in ServerProjects.Select(name => Path.Combine("src", name)).Append(Path.Combine("tools", InstallerName)).Append(Path.Combine("tools", "Shared")))
+        foreach (string relative in ServerProjects.Select(name => Path.Combine("src", name)))
             StageProject(Path.Combine(root, relative), Path.Combine(stage, relative));
     }
 
@@ -191,8 +185,8 @@ internal static class PackageBuilder
         if (metadata.TryGetProperty("dependencies", out _))
             throw new InvalidDataException("npm/package.json must not declare dependencies; platform packages are optionalDependencies.");
         if (!metadata.TryGetProperty("scripts", out JsonElement scripts) || scripts.EnumerateObject().Count() != 1 ||
-            !scripts.TryGetProperty("postinstall", out JsonElement postinstall) || postinstall.GetString() != NpmPlatform.InstallerCommand)
-            throw new InvalidDataException($"npm/package.json scripts must be exactly postinstall: {NpmPlatform.InstallerCommand}.");
+            !scripts.TryGetProperty("postinstall", out JsonElement postinstall) || postinstall.GetString() != NpmPlatform.PostinstallScript)
+            throw new InvalidDataException($"npm/package.json scripts must be exactly postinstall: {NpmPlatform.PostinstallScript}.");
     }
 
     private static string PlatformManifest(JsonElement main, string name, string version, NpmPlatform platform)
@@ -210,7 +204,7 @@ internal static class PackageBuilder
             ["cpu"] = new JsonArray(platform.Cpu)
         };
         if (platform.Libc is not null) manifest["libc"] = new JsonArray(platform.Libc);
-        manifest["bin"] = new JsonObject { [NpmPlatform.InstallerCommand] = $"{NpmPlatform.RuntimeDirectory}/{platform.Executable(InstallerName)}" };
+        manifest["bin"] = new JsonObject { [NpmPlatform.InstallerCommand] = $"{NpmPlatform.RuntimeDirectory}/{platform.Executable("PostgreSqlMcp")}" };
         manifest["publishConfig"] = JsonNode.Parse(main.GetProperty("publishConfig").GetRawText());
         return manifest.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + "\n";
     }
@@ -247,7 +241,7 @@ internal static class PackageBuilder
                 UserName = "",
                 GroupName = "",
                 ModificationTime = DateTimeOffset.UnixEpoch,
-                Mode = Path.GetFileName(relative) is "PostgreSqlMcp" or "PostgreSqlMcp.exe" or "PostgreSqlMcp.NpmInstall" or "PostgreSqlMcp.NpmInstall.exe" || relative == "bin/postgresql-sharp-mcp.exe"
+                Mode = Path.GetFileName(relative) is "PostgreSqlMcp" or "PostgreSqlMcp.exe" || relative == "bin/postgresql-sharp-mcp.exe"
                     ? UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute
                     : UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead
             };
@@ -270,7 +264,7 @@ internal static class PackageBuilder
                 if (archive.GetEntry(document) is null)
                     throw new InvalidDataException($"NuGet package {name} is missing required notice {document}.");
             if (archive.Entries.Any(entry => entry.FullName.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase) ||
-                entry.FullName.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || entry.FullName.Contains("PostgreSqlMcp.NpmInstall", StringComparison.Ordinal) ||
+                entry.FullName.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ||
                 entry.FullName.Contains("PostgreSqlMcp.Build", StringComparison.Ordinal)))
                 throw new InvalidDataException($"NuGet package {name} contains source/debug files or packaging tooling.");
         }
