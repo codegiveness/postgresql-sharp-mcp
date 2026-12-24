@@ -251,7 +251,6 @@ internal static class Packages
             ["DOTNET_ROOT"] = Path.Combine(stage, "missing-dotnet-root"),
             ["DOTNET_ROOT_X64"] = Path.Combine(stage, "missing-dotnet-root"),
             ["DOTNET_ROOT_ARM64"] = Path.Combine(stage, "missing-dotnet-root"),
-            ["DOTNET_MULTILEVEL_LOOKUP"] = "0",
             ["npm_config_script_shell"] = OperatingSystem.IsWindows()
                 ? Environment.GetEnvironmentVariable("ComSpec") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe")
                 : "/bin/sh"
