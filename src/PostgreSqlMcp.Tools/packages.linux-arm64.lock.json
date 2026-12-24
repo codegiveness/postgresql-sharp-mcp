@@ -2,6 +2,15 @@
   "version": 2,
   "dependencies": {
     "net11.0": {
+      "ModelContextProtocol": {
+        "type": "Direct",
+        "requested": "[2.4.1, )",
+        "resolved": "2.4.1",
+        "contentHash": "12asNu6jYqePI7hYq6JaH4NkUhaX4PCYRPEzCTI7wb70NR85wTSlsVqyJVZ1meXgRyrliricRro9p4+QN9srMQ==",
+        "dependencies": {
+          "ModelContextProtocol.Core": "[2.4.1]"
+        }
+      },
       "ModelContextProtocol.Core": {
         "type": "Transitive",
         "resolved": "2.4.1",
@@ -13,7 +22,6 @@
       "postgresqlmcp.core": {
         "type": "Project",
         "dependencies": {
-          "ModelContextProtocol": "[2.4.1, )",
           "Npgsql": "[11.0.0, )"
         }
       },
@@ -22,15 +30,6 @@
         "requested": "[11.0.1, )",
         "resolved": "11.0.1",
         "contentHash": "pG3n1nHRnVcYuMAiqhDPuKefXTtUGAhAtqhBUKpNsZXYef9Vm51iZhUAVfQ2EzYhechFaA5hCcgQgK18jTzuiw=="
-      },
-      "ModelContextProtocol": {
-        "type": "CentralTransitive",
-        "requested": "[2.4.1, )",
-        "resolved": "2.4.1",
-        "contentHash": "12asNu6jYqePI7hYq6JaH4NkUhaX4PCYRPEzCTI7wb70NR85wTSlsVqyJVZ1meXgRyrliricRro9p4+QN9srMQ==",
-        "dependencies": {
-          "ModelContextProtocol.Core": "[2.4.1]"
-        }
       },
       "Npgsql": {
         "type": "CentralTransitive",

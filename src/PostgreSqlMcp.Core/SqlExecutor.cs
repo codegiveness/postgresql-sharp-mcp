@@ -46,7 +46,7 @@ public sealed class SqlExecutor(ServerOptions options, DatabaseRegistry registry
             ]);
             T result;
             try { result = await action(session, token).ConfigureAwait(false); }
-            catch (PostgresException ex) when (ToolReply.WrongNamePosition(ex) is not null)
+            catch (PostgresException ex) when (StatementErrors.WrongNamePosition(ex) is not null)
             {
                 await AddNameSuggestionsAsync(ex, database, connection, transaction, token).ConfigureAwait(false);
                 throw;
@@ -87,7 +87,7 @@ public sealed class SqlExecutor(ServerOptions options, DatabaseRegistry registry
                 $"SET LOCAL statement_timeout='{NameSuggestions.ServerTimeoutMilliseconds}ms'",
                 $"SET LOCAL lock_timeout='{NameSuggestions.ServerTimeoutMilliseconds}ms'"
             ]);
-            await ToolReply.AddNameSuggestionsAsync(failure, session, token).ConfigureAwait(false);
+            await StatementErrors.AddNameSuggestionsAsync(failure, session, token).ConfigureAwait(false);
         }
 #pragma warning disable CA1031 // The original error is always the better answer.
         catch (Exception) { }
@@ -209,7 +209,7 @@ public sealed class SqlSession
             sql = $"{PagePrefix}{sql}\n) AS mcp_page LIMIT {rowLimit + 1} OFFSET {offset}";
         }
         try { return await ReadAsync(sql, parameters, positional, rowLimit, offset, serverPage, ct).ConfigureAwait(false); }
-        catch (PostgresException ex) when (callerStatement && ToolReply.MarkStatementPosition(ex, prefixLength, statement)) { throw; }
+        catch (PostgresException ex) when (callerStatement && StatementErrors.MarkStatementPosition(ex, prefixLength, statement)) { throw; }
     }
 
     private const string PagePrefix = "SELECT * FROM (\n";
@@ -237,7 +237,7 @@ public sealed class SqlSession
         }
         var rowBuffer = new ArrayBufferWriter<byte>();
         using var rowWriter = new Utf8JsonWriter(rowBuffer);
-        ToolReply.Write(rowWriter, columns);
+        ResultJson.Write(rowWriter, columns);
         await rowWriter.FlushAsync(ct).ConfigureAwait(false);
         int budget = options.MaxResultBytes - 2048 - rowBuffer.WrittenCount;
         if (budget < 256) throw new ToolException("result_too_wide", "Column metadata exceeds the result budget; select fewer columns.");
@@ -301,7 +301,7 @@ public sealed class SqlSession
             }
             rowBuffer.Clear();
             rowWriter.Reset(rowBuffer);
-            ToolReply.Write(rowWriter, row);
+            ResultJson.Write(rowWriter, row);
             await rowWriter.FlushAsync(ct).ConfigureAwait(false);
             int bytes = rowBuffer.WrittenCount + 1 + ((rowClips?.Count ?? 0) * 32);
             if (bytes > budget)
