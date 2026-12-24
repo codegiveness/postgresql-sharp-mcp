@@ -4,6 +4,7 @@
 
 - **CI status:** the macOS installation check has its own workflow, so a shortage of GitHub macOS machines no longer shows the CI badge as failing. The check itself is unchanged. Repository process only.
 - **README:** the project badges include the TensorBlock MCP Index listing.
+- **SQL with non-ASCII characters:** the single-statement check now reads names, dollar-quote tags and whitespace as PostgreSQL does. Valid SQL such as a `$§$ ... $§$` quoted value is no longer refused with `invalid_sql`. Some malformed texts holding more than one statement now return `invalid_sql` instead of PostgreSQL's `postgresql_error`.
 
 ## 0.7.8 - 2026-12-24
 
