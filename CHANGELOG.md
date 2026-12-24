@@ -4,6 +4,11 @@
 
 - **CI status:** the macOS installation check has its own workflow, so a shortage of GitHub macOS machines no longer shows the CI badge as failing. The check itself is unchanged. Repository process only.
 - **README:** the project badges include the TensorBlock MCP Index listing.
+- **SQL with non-ASCII characters:** the single-statement check now reads names, dollar-quote tags and whitespace as PostgreSQL does. Valid SQL such as a `$§$ ... $§$` quoted value is no longer refused with `invalid_sql`. Some malformed texts holding more than one statement now return `invalid_sql` instead of PostgreSQL's `postgresql_error`.
+- **Failed standard input or output:** when the server cannot read or write its stdio streams, it prints one `[startup]` line on stderr with the error type and exits with code 1, instead of crashing with a stack trace (exit code 134 on Linux). Set the log level to `debug` or `trace` to see the details.
+- **Dependencies:** ModelContextProtocol 2.4.1 → 2.5.0 and Microsoft.Extensions.AI.Abstractions 11.0.1 → 11.1.0. The separate Microsoft.SourceLink.GitHub build package is gone because the .NET SDK includes Source Link. Tools, their parameters and their results are unchanged.
+- **Linux requirement documented:** the npm package, the .NET tool and the standalone archives need the ICU library (`libicu`) on Linux. Without it the server stops at startup with `Couldn't find a valid ICU package` and exit code 134, although `--version` still works with the .NET tool and the archives; installing the npm package 0.7.8 fails with the same message. The README lists the install command for Ubuntu 24.04, Debian 12 and Fedora. The container image already includes ICU. The requirement itself is not new.
+- **CPU requirement documented:** on Intel/AMD 64-bit computers, .NET 11 needs a CPU that supports `x86-64-v2`. The README links to Microsoft's description. The requirement itself is not new.
 
 ## 0.7.8 - 2026-12-24
 
