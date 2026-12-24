@@ -59,7 +59,7 @@ internal static class PackageBuilder
                 string package = Path.Combine(temporary, "npm-" + platform.Rid);
                 string runtime = Path.Combine(package, NpmPlatform.RuntimeDirectory);
                 await DotnetAsync(stage, "publish", server, "-c", "Release", "--self-contained", "true",
-                    $"-p:RuntimeIdentifier={platform.Rid}", $"-p:RuntimeIdentifiers={platform.Rid}", "-p:UseAppHost=true", "-o", runtime);
+                    $"-p:RuntimeIdentifier={platform.Rid}", $"-p:RuntimeIdentifiers={platform.Rid}", "-o", runtime);
                 StageNotices(stage, package);
                 await File.WriteAllTextAsync(Path.Combine(package, "package.json"), PlatformManifest(metadata.RootElement, name, version, platform));
                 await File.WriteAllTextAsync(Path.Combine(package, "README.md"),
