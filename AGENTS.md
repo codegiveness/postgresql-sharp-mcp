@@ -46,8 +46,6 @@ dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- integration
 `integration` builds the application and runs real MCP calls against a disposable PostgreSQL Docker fixture, so it needs Docker. The unit tests need no Docker. Other checks, each described under [Verify behavior](CONTRIBUTING.md#verify-behavior) and [Build and install package artifacts](CONTRIBUTING.md#build-and-install-package-artifacts):
 
 ```bash
-dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- sarif-regressions
-dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- release-regressions
 dotnet run --project tools/PostgreSqlMcp.Build -c Release -- package --output artifacts/packages
 dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- packages --artifacts artifacts/packages
 dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- package-vulnerabilities --artifacts artifacts/packages
@@ -74,7 +72,7 @@ Run the rows your change touches before you push, and report each command and it
 | `dotnet run --project tools/PostgreSqlMcp.Build -c Release -- package --output artifacts/packages`, then `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- packages --artifacts artifacts/packages` | Exit 0: the six NuGet packages, npm tarballs and archives install and run | Packaging, dependency or release changes |
 | `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- package-vulnerabilities --artifacts artifacts/packages` | Exit 0: pinned Trivy finds no HIGH/CRITICAL vulnerability (unfixed included) in the .NET runtime bundled in the npm platform and RID NuGet packages | SDK, dependency or release changes |
 
-CI runs these as jobs `unit-tests`, `version` (which also runs `release-regressions`), `workflow-audit` (`workflows`, `endpoints` and `install-tool-regressions`) and `gitleaks` (`secret-detectors`, then the history scan). Scanner tools are installed by `install-tool <name> --output <dir>` from SHA-256-pinned entries in `tools/PostgreSqlMcp.Verify/PinnedTools.cs`; bumping one means editing its row there, and `install-tool-regressions` proves tampered or unsafe archives are rejected. An intentional workflow pattern that a linter flags needs a per-line `# zizmor: ignore[rule]` comment with the reason. Expected results for the Docker-backed rows are those described in [Verify behavior](CONTRIBUTING.md#verify-behavior).
+CI runs these as jobs `unit-tests` (also run in the Windows and macOS installation jobs), `version`, `workflow-audit` (`workflows` and `endpoints`) and `gitleaks` (`secret-detectors`, then the history scan). Scanner tools are installed by `install-tool <name> --output <dir>` from SHA-256-pinned entries in `tools/PostgreSqlMcp.Verify/PinnedTools.cs`; bumping one means editing its row there, and the unit tests prove that tampered or unsafe archives are rejected. An intentional workflow pattern that a linter flags needs a per-line `# zizmor: ignore[rule]` comment with the reason. Expected results for the Docker-backed rows are those described in [Verify behavior](CONTRIBUTING.md#verify-behavior).
 
 ## Language server (LSP)
 

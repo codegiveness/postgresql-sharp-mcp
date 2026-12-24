@@ -13,9 +13,6 @@ internal static class Integration
     {
         if (build)
             await Processes.RunAsync(new("dotnet", "build", Path.Combine(root, "postgresql-sharp-mcp.slnx"), "-c", "Release"), timeout: 180);
-        await ResourceChecks.RunAsync();
-        SarifRegression.Run();
-        ReleaseRegressions.Run();
         await using var fixture = new PostgresFixture();
         await fixture.StartAsync();
         Command command = server is null

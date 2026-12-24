@@ -12,7 +12,7 @@
     <InternalsVisibleTo Include="PostgreSqlMcp.Verify.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Release publication logic exercised offline by release-regressions. -->
+    <!-- Release publication logic exercised offline by the unit tests. -->
     <Compile Include="..\PostgreSqlMcp.Release\ReleaseAssets.cs" Link="Release\ReleaseAssets.cs" />
     <Compile Include="..\PostgreSqlMcp.Release\ReleaseArchive.cs" Link="Release\ReleaseArchive.cs" />
     <Compile Include="..\PostgreSqlMcp.Release\NuGetRegistry.cs" Link="Release\NuGetRegistry.cs" />
