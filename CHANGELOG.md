@@ -4,6 +4,8 @@
 
 - **CI status:** the macOS installation check has its own workflow, so a shortage of GitHub macOS machines no longer shows the CI badge as failing. The check itself is unchanged. Repository process only.
 - **README:** the project badges include the TensorBlock MCP Index listing.
+- **Linux requirement documented:** the npm package, the .NET tool and the standalone archives need the ICU library (`libicu`) on Linux. Without it the server stops at startup with `Couldn't find a valid ICU package` and exit code 134, although `--version` still works with the .NET tool and the archives; installing the npm package 0.7.8 fails with the same message. The README lists the install command for Ubuntu 24.04, Debian 12 and Fedora. The container image already includes ICU. The requirement itself is not new.
+- **CPU requirement documented:** on Intel/AMD 64-bit computers, .NET 11 needs a CPU that supports `x86-64-v2`. The README links to Microsoft's description. The requirement itself is not new.
 
 ## 0.7.8 - 2026-12-24
 

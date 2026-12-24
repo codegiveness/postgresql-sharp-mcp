@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Context
 
@@ -28,6 +28,8 @@ The framework-dependent build and the container image are unchanged.
 - **Native AOT**: about 10 MB, but the server did not start correctly. Tool registration and result serialization would have to stop using reflection, and .NET does not cross-compile it between operating systems, while one job builds all five platforms today.
 - **A second runtime folder for the installer**: keeps two programs, but ships part of the runtime twice.
 
+**Note, 2026-12-24: Native AOT measured again on Linux x64.** A partial spike was 9.5 MB compressed, against 18.9 MB for the trimmed build, and went from start to `tools/list` in 46 ms instead of 251 ms. Some tools still failed, because their results use anonymous types, and .NET still does not compile Native AOT across operating systems. The rejection still holds.
+
 ## Consequences
 
 - Downloads are about half the size on every platform, and the server starts faster with less memory. Repeated queries are not faster.
@@ -46,3 +48,4 @@ One Linux x64 machine with PostgreSQL 18, median of seven runs, prototype of the
 
 - `verify integration --server <trimmed executable>` passes the same 28 checks as the framework-dependent build.
 - `verify packages` installs and runs the npm, npx and .NET tool distributions on Linux x64.
+- Shipped in [CHANGELOG 0.7.8](../../CHANGELOG.md) by commit `96af611` ([#117](https://github.com/codegiveness/postgresql-sharp-mcp/pull/117)).
