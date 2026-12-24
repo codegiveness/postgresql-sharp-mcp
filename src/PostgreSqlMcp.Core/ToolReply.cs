@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 codegiveness
 // SPDX-License-Identifier: MIT
 
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -17,6 +18,8 @@ public static class ToolReply
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
     };
+    private const string TrimJustification =
+        "Published builds use TrimMode=partial, which keeps this application's own types whole, and leave reflection-based JSON on.";
     private static int _maxBytes = 65536;
     private static bool _unrestricted = true;
     public static void Configure(ServerOptions options)
@@ -24,6 +27,13 @@ public static class ToolReply
         _maxBytes = options.MaxResultBytes;
         _unrestricted = options.Unrestricted;
     }
+
+    /// <summary>The only place results are serialized to a writer, so the trimming justification is stated once.</summary>
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimJustification)]
+    internal static void Write<T>(Utf8JsonWriter writer, T value) => JsonSerializer.Serialize(writer, value, JsonOptions);
+
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimJustification)]
+    private static JsonElement ToElement<T>(T value) => JsonSerializer.SerializeToElement(value, JsonOptions);
 
     public static async Task<CallToolResult> Run(string database, Func<Task<object>> action)
     {
@@ -84,7 +94,7 @@ public static class ToolReply
 
     public static CallToolResult Success(object value, string database = "")
     {
-        JsonElement element = JsonSerializer.SerializeToElement(value, JsonOptions);
+        JsonElement element = ToElement(value);
         string text = element.GetRawText();
         if (Encoding.UTF8.GetByteCount(text) > _maxBytes)
             return Error(database, "result_too_large", "Result exceeds the configured byte budget. Request a smaller limit, focused section or shorter SQL projection.");
@@ -152,7 +162,7 @@ public static class ToolReply
     private static CallToolResult Error(string database, string code, string message, string? sqlState, Diagnostic? diagnostic, object? suggestions)
     {
         // Bound diagnostics; provider-controlled text is limited to the fields Diagnostics() allows.
-        JsonElement value = JsonSerializer.SerializeToElement(new
+        JsonElement value = ToElement(new
         {
             database = Clip(database, 128),
             error = new
@@ -167,7 +177,7 @@ public static class ToolReply
                 available_columns = suggestions as AvailableColumns,
                 similar_relations = suggestions as SimilarRelations
             }
-        }, JsonOptions);
+        });
         return Result(value, true);
     }
     private static string Clip(string value, int max) => value.Length <= max ? value : value[..max] + "… [truncated]";

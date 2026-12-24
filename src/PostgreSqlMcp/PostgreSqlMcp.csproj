@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <Version>0.7.7</Version>
+    <Version>0.7.8</Version>
     <PackAsTool>true</PackAsTool>
     <PackageId>codegiveness.postgresql-sharp-mcp</PackageId>
     <ToolCommandName>postgresql-sharp-mcp</ToolCommandName>
@@ -27,6 +27,15 @@
     <RuntimeIdentifiers>$(ToolPackageRuntimeIdentifiers)</RuntimeIdentifiers>
     <NuGetLockFilePath Condition="'$(RuntimeIdentifier)' == ''">$(MSBuildProjectDirectory)/packages.tool.lock.json</NuGetLockFilePath>
     <PublishSelfContained Condition="'$(RuntimeIdentifier)' != ''">true</PublishSelfContained>
+  </PropertyGroup>
+  <!-- Every self-contained artifact is trimmed (smaller) and precompiled (faster start); docs/adr/0007. Partial mode trims only assemblies
+       that declare support for it, so this application's own assemblies stay whole. Trimming turns reflection-based JSON off by default,
+       but tool results and tool schemas need it. The framework-dependent build and the container image have no RID and are unaffected. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != '' or '$(_IsPacking)' == 'true'">
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../PostgreSqlMcp.Tools/PostgreSqlMcp.Tools.csproj" />

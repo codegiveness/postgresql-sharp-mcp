@@ -6,7 +6,7 @@ namespace PostgreSqlMcp.Verify.Tests;
 public sealed class PullRequestTitleTests
 {
     [Theory]
-    [InlineData("build: adopt sibling testing, analyzer, CI and release-gate practices (0.7.3)")]
+    [InlineData("build: adopt stricter testing, analyzer, CI and release-gate practices (0.7.3)")]
     [InlineData("fix(guard): reject a second statement after a dollar-quoted body")]
     [InlineData("feat!: verify TLS by default")]
     [InlineData("build(deps): bump the github-actions group with 2 updates")]

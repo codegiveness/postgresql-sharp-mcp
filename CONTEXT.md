@@ -69,7 +69,7 @@ One of the nine MCP tools the server registers (`list_databases`, `list_schemas`
 _Avoid_: function, endpoint, command (for MCP tools)
 
 **Tool project**:
-A C# program under `tools/` that builds, verifies, releases or fuzzes the app (`PostgreSqlMcp.Build`, `.Verify`, `.Release`, `.Fuzz`, `.NpmInstall`). All maintained automation is C#/.NET.
+A C# program under `tools/` that builds, verifies, releases or fuzzes the app (`PostgreSqlMcp.Build`, `.Verify`, `.Release`, `.Fuzz`). All maintained automation is C#/.NET.
 _Avoid_: script, helper script
 
 **Verifier**:

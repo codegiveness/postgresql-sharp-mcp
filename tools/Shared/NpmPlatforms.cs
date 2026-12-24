@@ -19,7 +19,10 @@ internal sealed record NpmPlatform(string Rid, string Os, string Cpu, string? Li
     /// <summary>Bin of every platform package; the main package's postinstall runs it by name from npm's PATH.</summary>
     public const string InstallerCommand = "postgresql-sharp-mcp-npm-install";
 
-    /// <summary>Directory inside a platform package that holds the self-contained server and installer.</summary>
+    /// <summary>The main package's only script: the bin is the server itself, and this argument selects its installer.</summary>
+    public const string PostinstallScript = InstallerCommand + " --npm-postinstall";
+
+    /// <summary>Directory inside a platform package that holds the self-contained server.</summary>
     public const string RuntimeDirectory = "runtime";
 
     public string PackageName(string mainPackage) => $"{mainPackage}-{Os}-{Cpu}";

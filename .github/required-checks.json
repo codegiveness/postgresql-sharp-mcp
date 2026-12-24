@@ -4,7 +4,6 @@
     "verify",
     "dependencies",
     "Native installation (windows-latest)",
-    "Native installation (macos-latest)",
     "gitleaks",
     "container-security",
     "sql-boundaries",

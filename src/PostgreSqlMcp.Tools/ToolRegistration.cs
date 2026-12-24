@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Server;
@@ -36,7 +37,8 @@ public static class ToolRegistration
         $"Results are bounded to {options.MaxRows} rows and {options.MaxResultBytes} bytes per call; statements time out after {options.QueryTimeout}s. " +
         "PostgreSQL privileges and row-level security decide what is visible and allowed.";
 
-    private static void Add<T>(IServiceCollection services, ServerOptions options) where T : class
+    private static void Add<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.PublicConstructors)] T>(
+        IServiceCollection services, ServerOptions options) where T : class
     {
         foreach (MethodInfo method in typeof(T).GetMethods(BindingFlags.Instance | BindingFlags.Public))
         {

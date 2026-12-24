@@ -32,7 +32,7 @@ The C# tool projects under `tools/` share `tools/Shared/ProcessRunner.cs` (spawn
 
 An inherited base connection string alone creates the `primary` bootstrap profile and supports live discovery. Optional targets-file entries remain connection profiles for independent credentials, not per-database registration or implicit allowlists. Preserve exact alias selection for bootstrap compatibility, optional `target` for explicit profile selection, and physical database selection without rewriting configuration. Keep combining a base connection string with targets JSON/file fail-closed; do not silently prefer one credential source. Catalog discovery must be live and CONNECT-filtered; PostgreSQL enforces object privileges and RLS. Calls must not share a current database, fall back after selection errors, or grow unbounded pools. The optional database lock (`POSTGRES_DATABASES`) applies in both connection modes and must constrain listing, selection, aliases, `target`, `--validate` and every data-source creation; no path may open a connection to a database outside it, and its startup PostgreSQL grant check must fail closed. See [selection and discovery](README.md#database-selection-and-live-discovery), [database lock hardening](SECURITY.md#database-lock-hardening) and [resource boundaries](README.md#access-and-resource-boundaries).
 
-Dependencies use current compatible stable releases verified against [official .NET release metadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json) and NuGet package indexes, not preview feeds. Central transitive pins keep the portable/five-RID graphs aligned; restore each RID with explicit `-p:RuntimeIdentifier=<rid> -p:RuntimeIdentifiers=<rid>` so its lockfile stays separate. The .NET tool's five-RID graph is restored only by `dotnet pack` and has its own `src/PostgreSqlMcp/packages.tool.lock.json`; regenerate it with `dotnet restore src/PostgreSqlMcp/PostgreSqlMcp.csproj -p:_IsPacking=true`. Recheck compatibility and regenerate every affected lock on upgrades; do not infer that today's pins remain the latest indefinitely. The repo-root `nuget.config` clears inherited package sources and maps every package ID to nuget.org (v3), so a restore cannot silently pull a package from another feed; copied source trees (container builds and package staging) carry the same file.
+Dependencies use current compatible stable releases verified against [official .NET release metadata](https://builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json) and NuGet package indexes, not preview feeds. Central transitive pins keep the portable/five-RID graphs aligned; restore each RID with explicit `-p:RuntimeIdentifier=<rid> -p:RuntimeIdentifiers=<rid>` so its lockfile stays separate. The .NET tool's five-RID graph is restored only by `dotnet pack` and has its own `src/PostgreSqlMcp/packages.tool.lock.json`; regenerate it with `dotnet restore src/PostgreSqlMcp/PostgreSqlMcp.csproj -p:_IsPacking=true`. The five-RID and tool graphs also lock the trimmer, `Microsoft.NET.ILLink.Tasks`, at the version pinned in `Directory.Build.targets`; change the pin and those lock files together. Recheck compatibility and regenerate every affected lock on upgrades; do not infer that today's pins remain the latest indefinitely. The repo-root `nuget.config` clears inherited package sources and maps every package ID to nuget.org (v3), so a restore cannot silently pull a package from another feed; copied source trees (container builds and package staging) carry the same file.
 
 ## Verify behavior
 
@@ -51,6 +51,7 @@ Run the rows your change touches before pushing, and put each command and its re
 | `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- endpoints` | Exit 0: every host in a literal URL of a tracked file, except Markdown and `LICENSES/`, or in an image reference of a Dockerfile or workflow, is in `.github/endpoint-allowlist.txt` (CI job `workflow-audit`). Add a host there only after reviewing what connects to it; hosts built at run time are not seen |
 | `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- secret-detectors` | Exit 0: the custom `.gitleaks.toml` rules fire and the exact README allowlist holds (runs in CI job `gitleaks` before the history scan) |
 | `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- integration` | Exit 0 against the disposable Docker fixture (needs Docker) |
+| `dotnet publish src/PostgreSqlMcp/PostgreSqlMcp.csproj -c Release -r linux-x64 --self-contained -o artifacts/linux-x64`, then `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- integration --server artifacts/linux-x64/PostgreSqlMcp` | Exit 0: the same scenarios pass on the trimmed build users install (needs Docker); no trim warning in the publish output |
 | `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- coverage` | Exit 0 at or above the coverage gate (needs Docker) |
 | `dotnet run --project tools/PostgreSqlMcp.Build -c Release -- package --output artifacts/packages`, then `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- packages --artifacts artifacts/packages` | Exit 0: every package and archive installs and runs |
 | `dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- package-vulnerabilities --artifacts artifacts/packages [--archives artifacts/archives]` | Exit 0: SHA-256-pinned Trivy, using the container gate's HIGH/CRITICAL and `ignore-unfixed=false` policy, finds no vulnerabilities in the bundled .NET runtime of the npm platform packages, per-RID NuGet packages or (with `--archives`) release archives; any finding, unanalyzed manifest or failed scan exits non-zero (runs in CI job `verify` before the packages artifact upload, and in the release `package` job before publication artifacts are stored) |
@@ -137,7 +138,7 @@ Windows/macOS CI uses `packages --artifacts artifacts/packages --installation-on
 
 Package CLI checks and fresh-cache npx initialization allow up to 600 seconds: npx downloads and installs the platform package before the server starts, and Windows installation can exceed 45 seconds. Subsequent MCP calls retain their 20-second deadline. The smoke verifies stdin-EOF shutdown through the real npx wrapper and SIGTERM against that npx installation's native server: npm does not forward a signal sent only to its root process. It runs npm at `warn` log level to separate npm's command-echo notices from server diagnostics while retaining warnings/errors; production commands and logging are unchanged.
 
-The npm distribution is one main package, `@codegiveness/postgresql-sharp-mcp`, plus five platform packages named `@codegiveness/postgresql-sharp-mcp-<os>-<cpu>` (`win32-x64`, `linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`). The main package lists them as exact-version `optionalDependencies`, and npm installs only the one whose `os`/`cpu`/`libc` fields match. Each platform package holds that platform's self-contained server and C# installer under `runtime/` and exposes the installer as the `postgresql-sharp-mcp-npm-install` bin. The main package's only script, `postinstall`, runs that bin, which copies the server into the main package's `bin/` over the seed executable. Keep that script a bare command. Shell operators such as an `|| echo ...` fallback would add logic outside C# and tie every install to npm's `script-shell`: PowerShell, for example, rejects `1>&2` while parsing, so even installs with the platform package present would fail. Without the platform package the install fails with the shell's not-found message for the bin, which the README troubleshooting table explains. To inspect the npm packages manually, replace `<version>` with the version in `npm/package.json` and `<os>-<cpu>` with this machine's platform:
+The npm distribution is one main package, `@codegiveness/postgresql-sharp-mcp`, plus five platform packages named `@codegiveness/postgresql-sharp-mcp-<os>-<cpu>` (`win32-x64`, `linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`). The main package lists them as exact-version `optionalDependencies`, and npm installs only the one whose `os`/`cpu`/`libc` fields match. Each platform package holds that platform's self-contained server under `runtime/` and exposes it as the `postgresql-sharp-mcp-npm-install` bin. The main package's only script, `postinstall`, runs that bin with `--npm-postinstall`, which copies the server into the main package's `bin/` over the seed executable. Keep that script a bare command. Shell operators such as an `|| echo ...` fallback would add logic outside C# and tie every install to npm's `script-shell`: PowerShell, for example, rejects `1>&2` while parsing, so even installs with the platform package present would fail. Without the platform package the install fails with the shell's not-found message for the bin, which the README troubleshooting table explains. To inspect the npm packages manually, replace `<version>` with the version in `npm/package.json` and `<os>-<cpu>` with this machine's platform:
 
 ```bash
 npm install --prefix ./artifacts/npm-client --ignore-scripts --offline --no-audit --no-fund \
@@ -311,7 +312,7 @@ Every change to `main` is reviewed before it merges, whoever wrote it. The repos
 - Dependency updates have their release notes and advisory impact read, and locked restore still passes.
 - The [coding standards](#coding-standards) hold.
 
-**What makes a change acceptable.** All required checks pass (build and integration, installation on Linux/Windows/macOS, dependency audit, CodeQL gate, secret and container scanning, fuzzing), conversations are resolved, the title follows the [commit format](docs/git-workflow.md#commits), and the reviewer has no unanswered finding about correctness, security or maintainability. The maintainer decides when those conditions hold and merges with Squash and merge.
+**What makes a change acceptable.** All required checks pass (build and integration, installation on Linux/Windows, dependency audit, CodeQL gate, secret and container scanning, fuzzing), conversations are resolved, the title follows the [commit format](docs/git-workflow.md#commits), and the reviewer has no unanswered finding about correctness, security or maintainability. The maintainer decides when those conditions hold and merges with Squash and merge.
 
 ### Small tasks for new contributors
 
@@ -342,7 +343,7 @@ Only authorized maintainers may push release tags, publish packages or change re
 
 Release-tool changes do not replace immutable shipped artifacts; each release publishes a new version from its own `v<version>` tag.
 
-Use this repository's `release` GitHub environment. Its deployment policy permits the **main branch only**, not `v*` tags; the workflow validates the supplied tag separately. The environment has no required reviewer, so a dispatched run publishes without waiting: the human gates are the dispatch itself, the `required-checks` preflight (every check in `.github/required-checks.json` green on the tagged commit) and npm's staged-package approval, a separate registry-side 2FA step. A reviewer was tried on 2026-11-19 and removed the same day because it duplicated the npm approval and left release runs waiting. Do not transfer credentials from another repository or depend on a sibling job. Never put credentials in source, command history, issues or pull requests.
+Use this repository's `release` GitHub environment. Its deployment policy permits the **main branch only**, not `v*` tags; the workflow validates the supplied tag separately. The environment has no required reviewer, so a dispatched run publishes without waiting: the human gates are the dispatch itself, the `required-checks` preflight (every check in `.github/required-checks.json` green on the tagged commit) and npm's staged-package approval, a separate registry-side 2FA step. A reviewer was tried on 2026-11-19 and removed the same day because it duplicated the npm approval and left release runs waiting. Do not transfer credentials from another repository or depend on a job in one. Never put credentials in source, command history, issues or pull requests.
 
 #### npm package trust and Windows setup
 
@@ -366,27 +367,27 @@ A **newly created npm trusted publisher must complete its first successful publi
 
 #### NuGet policy owned by this release
 
-In the authorized NuGet account, create a **Trusted Publishing** policy matching GitHub owner **`codegiveness`**, repository **`postgresql-sharp-mcp`**, workflow filename **`release.yml`**, and environment **`release`**. Its package permission must cover exactly the six package IDs **`codegiveness.postgresql-sharp-mcp`** (the pointer) and **`codegiveness.postgresql-sharp-mcp.win-x64`**, **`.linux-x64`**, **`.linux-arm64`**, **`.osx-x64`** and **`.osx-arm64`** (the platform packages), with permission to publish their versions (and create those exact packages if needed; the five platform IDs are new in 0.7.2); do not use a broad sibling/package-prefix permission. The policy creator must have publishing authority over that package. Set **`NUGET_USERNAME`** to the **policy creator's NuGet profile username**, not the organization/policy-owner name, email or password:
+In the authorized NuGet account, create a **Trusted Publishing** policy matching GitHub owner **`codegiveness`**, repository **`postgresql-sharp-mcp`**, workflow filename **`release.yml`**, and environment **`release`**. Its package permission must cover exactly the six package IDs **`codegiveness.postgresql-sharp-mcp`** (the pointer) and **`codegiveness.postgresql-sharp-mcp.win-x64`**, **`.linux-x64`**, **`.linux-arm64`**, **`.osx-x64`** and **`.osx-arm64`** (the platform packages), with permission to publish their versions (and create those exact packages if needed; the five platform IDs are new in 0.7.2); do not use a broad package-prefix permission. The policy creator must have publishing authority over that package. Set **`NUGET_USERNAME`** to the **policy creator's NuGet profile username**, not the organization/policy-owner name, email or password:
 
 ```powershell
 gh secret set NUGET_USERNAME --repo codegiveness/postgresql-sharp-mcp --env release
 ```
 
-Enter the username at the prompt rather than copying a sibling secret. GitHub OIDC exchanges for a short-lived NuGet key; no persistent NuGet API key is required. Username reuse does not reuse the sibling's trust policy. See [NuGet trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing).
+Enter the username at the prompt rather than copying a secret from another repository. GitHub OIDC exchanges for a short-lived NuGet key; no persistent NuGet API key is required. Reusing a username does not reuse another repository's trust policy. See [NuGet trusted publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing).
 
 #### Dispatch the exact existing release
 
-Merge the reviewed release-tool/workflow changes to `main` before using them. Only dispatch after the account permissions, matching policies and the `v<version>` tag (for example `v0.7.7`) are ready. **Actions → Release → Run workflow** must select **main**. The equivalent commands below are alternatives; run only the intended target:
+Merge the reviewed release-tool/workflow changes to `main` before using them. Only dispatch after the account permissions, matching policies and the `v<version>` tag (for example `v0.7.8`) are ready. **Actions → Release → Run workflow** must select **main**. The equivalent commands below are alternatives; run only the intended target:
 
 ```powershell
 # Default all: GitHub Release + npm staging + NuGet publication.
-gh workflow run release.yml --repo codegiveness/postgresql-sharp-mcp --ref main -f tag=v0.7.7 -f target=all
+gh workflow run release.yml --repo codegiveness/postgresql-sharp-mcp --ref main -f tag=v0.7.8 -f target=all
 # npm staging only; no GitHub Release or NuGet publication.
-gh workflow run release.yml --repo codegiveness/postgresql-sharp-mcp --ref main -f tag=v0.7.7 -f target=npm
+gh workflow run release.yml --repo codegiveness/postgresql-sharp-mcp --ref main -f tag=v0.7.8 -f target=npm
 # NuGet publication only; no GitHub Release or npm staging.
-gh workflow run release.yml --repo codegiveness/postgresql-sharp-mcp --ref main -f tag=v0.7.7 -f target=nuget
+gh workflow run release.yml --repo codegiveness/postgresql-sharp-mcp --ref main -f tag=v0.7.8 -f target=nuget
 # GitHub Release only; no registry staging/publication.
-gh workflow run release.yml --repo codegiveness/postgresql-sharp-mcp --ref main -f tag=v0.7.7 -f target=github
+gh workflow run release.yml --repo codegiveness/postgresql-sharp-mcp --ref main -f tag=v0.7.8 -f target=github
 ```
 
 `target` choices are `all`, `github`, `npm` and `nuget`, defaulting to `all`. Every target retains common preflight, package/installed-distribution verification and attestation. npm-only and NuGet-only jobs tolerate an intentionally skipped GitHub Release job **only for their dedicated target**; failed/canceled prerequisites cannot reach a publisher. In `all` mode both registry jobs require successful GitHub Release publication. The npm command stages the exact attested tarball using `npm stage publish`, never approves it or calls direct `npm publish`. Its successful summary means **staged, pending Windows 2FA approval**, not published.
@@ -397,21 +398,21 @@ For a failed current main-dispatched workflow, `gh run rerun <run-id> --failed -
 
 After the npm staging job succeeds, review each stage ID and intended `latest` tag. The job stages the five platform packages before the main package. Approve them in the same order, **platform packages first**, so the public main package never points at unpublished optional dependencies. Every public npm publication requires the maintainer's Windows 2FA approval. A successful dispatch, login, OIDC exchange or staging response is not approval.
 
-Repeat this review for each package, setting `$Package` and its tarball name `$Tarball` in turn: `@codegiveness/postgresql-sharp-mcp-<os>-<cpu>` with `codegiveness-postgresql-sharp-mcp-<os>-<cpu>-0.7.7.tgz` for the five platforms, and finally `@codegiveness/postgresql-sharp-mcp` with `codegiveness-postgresql-sharp-mcp-0.7.7.tgz`:
+Repeat this review for each package, setting `$Package` and its tarball name `$Tarball` in turn: `@codegiveness/postgresql-sharp-mcp-<os>-<cpu>` with `codegiveness-postgresql-sharp-mcp-<os>-<cpu>-0.7.8.tgz` for the five platforms, and finally `@codegiveness/postgresql-sharp-mcp` with `codegiveness-postgresql-sharp-mcp-0.7.8.tgz`:
 
 ```powershell
 $Package = '@codegiveness/postgresql-sharp-mcp-win32-x64'
-$Tarball = 'codegiveness-postgresql-sharp-mcp-win32-x64-0.7.7.tgz'
+$Tarball = 'codegiveness-postgresql-sharp-mcp-win32-x64-0.7.8.tgz'
 npm.cmd stage list $Package --registry https://registry.npmjs.org/
-$StageId = Read-Host "Stage ID for $Package 0.7.7"
+$StageId = Read-Host "Stage ID for $Package 0.7.8"
 npm.cmd stage view $StageId --registry https://registry.npmjs.org/
 npm.cmd stage download $StageId --registry https://registry.npmjs.org/
 ```
 
-Confirm the stage is **`$Package@0.7.7`**, comes from the intended run and uses the intended dist-tag. Compare the downloaded staged tarball's SHA-256 against the attested release tarball before approval. For the 0.7.7 GitHub release:
+Confirm the stage is **`$Package@0.7.8`**, comes from the intended run and uses the intended dist-tag. Compare the downloaded staged tarball's SHA-256 against the attested release tarball before approval. For the 0.7.8 GitHub release:
 
 ```powershell
-gh release download v0.7.7 --repo codegiveness/postgresql-sharp-mcp --pattern $Tarball --dir release-verification
+gh release download v0.7.8 --repo codegiveness/postgresql-sharp-mcp --pattern $Tarball --dir release-verification
 gh attestation verify ./release-verification/$Tarball --repo codegiveness/postgresql-sharp-mcp --signer-workflow codegiveness/postgresql-sharp-mcp/.github/workflows/release.yml
 Get-FileHash ./release-verification/$Tarball -Algorithm SHA256
 $StagedTarball = Read-Host 'Path printed by npm stage download'
@@ -424,14 +425,14 @@ Only after that review, approve the exact stage:
 
 ```powershell
 npm.cmd stage approve $StageId --registry https://registry.npmjs.org/
-npm.cmd view "$Package@0.7.7" version dist.integrity dist.tarball --registry https://registry.npmjs.org/
+npm.cmd view "$Package@0.7.8" version dist.integrity dist.tarball --registry https://registry.npmjs.org/
 npm.cmd view $Package dist-tags --registry https://registry.npmjs.org/
 ```
 
 After approving the main package last, check the public installation:
 
 ```powershell
-npx.cmd --yes --allow-scripts=@codegiveness/postgresql-sharp-mcp --cache ./release-verification/npm-cache-0.7.7 '@codegiveness/postgresql-sharp-mcp@0.7.7' --version
+npx.cmd --yes --allow-scripts=@codegiveness/postgresql-sharp-mcp --cache ./release-verification/npm-cache-0.7.8 '@codegiveness/postgresql-sharp-mcp@0.7.8' --version
 ```
 Complete the command's **2FA/browser challenge on Windows** promptly; an expired or canceled challenge does not publish. npmjs.com's **Staged Packages → Approve** is an alternative with the same required 2FA, not an automated bypass. Approval cannot use workflow OIDC. Check public version, integrity/tarball equality and fresh-cache execution before announcing availability; check actual provenance evidence separately. A workstation-staged recovery must use the exact verified tarball with `npm.cmd stage publish ./release-verification/$Tarball --ignore-scripts --access public --tag latest --registry https://registry.npmjs.org/` and the same review/2FA approval; it does not gain CI provenance. Do not restage a version already pending approval or already published.
 
@@ -439,7 +440,7 @@ Complete the command's **2FA/browser challenge on Windows** promptly; an expired
 
 The [v0.3.3 GitHub Release](https://github.com/codegiveness/postgresql-sharp-mcp/releases/tag/v0.3.3) was published by [run 37737794459](https://github.com/codegiveness/postgresql-sharp-mcp/actions/runs/37737794459); its npm and NuGet jobs were skipped. Both downloaded package hashes matched the release manifest, and GitHub attestations passed with the exact workflow, main ref, source commit and hosted-runner identity enforced. Local npm/npx and NuGet tool installations reported **0.3.3.0** and passed help execution. The exact npm tarball was subsequently staged through the maintainer's local session and approved on Windows with 2FA. npm now reports **latest=0.3.3**; the public tarball is byte-identical to the attested GitHub asset, and fresh-cache public-registry npx version/help passed. This workstation-staged recovery has no CI npm provenance.
 
-The independently dispatched [NuGet-only run 37742507501](https://github.com/codegiveness/postgresql-sharp-mcp/actions/runs/37742507501) passed preflight, real PostgreSQL integration, installed-package verification, packaging and attestation. Its first NuGet OIDC exchange returned HTTP 401. After the maintainer showed the active exact-package PostgreSQL policy and authorized setting `NUGET_USERNAME=codegiveness`, the failed-job rerun successfully exchanged OIDC credentials and published **0.3.3**. No sibling job or persistent API key was used. The signed-in package initially showed **Validating**, and public indexing lagged upload acceptance. After registration marked the version listed, the public NuGet repository signature passed verification, all **60 non-signature payload entries** matched the attested GitHub original, and a fresh public-feed tool installation passed version/help at **0.3.3.0**. No new account was needed. npm OIDC staging remains unexercised until the reviewed workflow is deployed.
+The independently dispatched [NuGet-only run 37742507501](https://github.com/codegiveness/postgresql-sharp-mcp/actions/runs/37742507501) passed preflight, real PostgreSQL integration, installed-package verification, packaging and attestation. Its first NuGet OIDC exchange returned HTTP 401. After the maintainer showed the active exact-package PostgreSQL policy and authorized setting `NUGET_USERNAME=codegiveness`, the failed-job rerun successfully exchanged OIDC credentials and published **0.3.3**. No job outside this repository and no persistent API key was used. The signed-in package initially showed **Validating**, and public indexing lagged upload acceptance. After registration marked the version listed, the public NuGet repository signature passed verification, all **60 non-signature payload entries** matched the attested GitHub original, and a fresh public-feed tool installation passed version/help at **0.3.3.0**. No new account was needed. npm OIDC staging remains unexercised until the reviewed workflow is deployed.
 
 Local release-tool verification passed a locked build with zero warnings/errors, actionlint 1.7.12 and the real npm tarball staging dry-run with isolated configuration. Missing GitHub OIDC was rejected even with an inherited synthetic token. The dry-run submitted no stage and did not validate a real OIDC exchange. Registry publication and installation evidence above is separate from hosted execution of the new staging workflow.
 
@@ -447,7 +448,7 @@ The [0.3.1 release run](https://github.com/codegiveness/postgresql-sharp-mcp/act
 
 The [0.3.2 release run](https://github.com/codegiveness/postgresql-sharp-mcp/actions/runs/37571048770) passed packaging, installed-distribution verification, attestation and GitHub publication, but initially failed npm (HTTP 404) and NuGet OIDC (HTTP 401). npm publication was recovered with local browser approval; its public tarball matches the attested original and fresh-cache npx execution passed. The npm Actions job subsequently passed by skipping the existing immutable version, without adding CI provenance to the local publication.
 
-NuGet publication was recovered through an explicitly owner-authorized isolated job in the sibling `mssql-mcp` repository using its existing OIDC policy: [run 37573791557](https://github.com/codegiveness/mssql-mcp/actions/runs/37573791557). It verified the original PostgreSQL attestation before requesting credentials, skipped normal MSSQL release jobs and pushed only the PostgreSQL 0.3.2 package. NuGet enforced the existing scope; no secret transfer or policy widening was needed. The registry signature and every package payload entry matched verification expectations; public-feed tool installation passed after indexing. That one-time recovery did not repair this repository's policy mismatch and is not the independent release procedure. Future NuGet dispatches need this repository's own matching policy; copying a username or depending on a sibling job is not a substitute.
+NuGet publication was recovered through an explicitly owner-authorized isolated job outside this repository, using an existing OIDC policy. It verified the original PostgreSQL attestation before requesting credentials, ran no ordinary release jobs and pushed only the PostgreSQL 0.3.2 package. NuGet enforced the existing scope; no secret transfer or policy widening was needed. The registry signature and every package payload entry matched verification expectations; public-feed tool installation passed after indexing. That one-time recovery did not repair this repository's policy mismatch and is not the independent release procedure. Future NuGet dispatches need this repository's own matching policy; copying a username or depending on a job in another repository is not a substitute.
 
 ## GitHub profile recognition
 

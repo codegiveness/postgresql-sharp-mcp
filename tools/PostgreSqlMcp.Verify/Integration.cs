@@ -8,7 +8,8 @@ namespace PostgreSqlMcp.Verify;
 
 internal static class Integration
 {
-    public static async Task RunAsync(string root, bool build = true)
+    // server: a published self-contained executable to test instead of the framework-dependent build output.
+    public static async Task RunAsync(string root, bool build = true, string? server = null)
     {
         if (build)
             await Processes.RunAsync(new("dotnet", "build", Path.Combine(root, "postgresql-sharp-mcp.slnx"), "-c", "Release"), timeout: 180);
@@ -17,7 +18,9 @@ internal static class Integration
         ReleaseRegressions.Run();
         await using var fixture = new PostgresFixture();
         await fixture.StartAsync();
-        var command = new Command("dotnet", Path.Combine(root, "src", "PostgreSqlMcp", "bin", "Release", "net11.0", "PostgreSqlMcp.dll"));
+        Command command = server is null
+            ? new("dotnet", Path.Combine(root, "src", "PostgreSqlMcp", "bin", "Release", "net11.0", "PostgreSqlMcp.dll"))
+            : new(server);
         string connection = $"Host=127.0.0.1;Port={fixture.Port};Username=mcp_reader;Password=reader-disposable;Database=";
         var targets = new Dictionary<string, string>
         {

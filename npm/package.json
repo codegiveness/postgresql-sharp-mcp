@@ -1,6 +1,6 @@
 {
   "name": "@codegiveness/postgresql-sharp-mcp",
-  "version": "0.7.7",
+  "version": "0.7.8",
   "description": "Database-agnostic PostgreSQL MCP server with live discovery and bounded per-call selection. Installs one platform package with the .NET runtime bundled; no .NET installation or runtime downloads required.",
   "license": "MIT",
   "author": "codegiveness",
@@ -19,14 +19,14 @@
   "os": ["linux", "darwin", "win32"],
   "cpu": ["x64", "arm64"],
   "scripts": {
-    "postinstall": "postgresql-sharp-mcp-npm-install"
+    "postinstall": "postgresql-sharp-mcp-npm-install --npm-postinstall"
   },
   "optionalDependencies": {
-    "@codegiveness/postgresql-sharp-mcp-darwin-arm64": "0.7.7",
-    "@codegiveness/postgresql-sharp-mcp-darwin-x64": "0.7.7",
-    "@codegiveness/postgresql-sharp-mcp-linux-arm64": "0.7.7",
-    "@codegiveness/postgresql-sharp-mcp-linux-x64": "0.7.7",
-    "@codegiveness/postgresql-sharp-mcp-win32-x64": "0.7.7"
+    "@codegiveness/postgresql-sharp-mcp-darwin-arm64": "0.7.8",
+    "@codegiveness/postgresql-sharp-mcp-darwin-x64": "0.7.8",
+    "@codegiveness/postgresql-sharp-mcp-linux-arm64": "0.7.8",
+    "@codegiveness/postgresql-sharp-mcp-linux-x64": "0.7.8",
+    "@codegiveness/postgresql-sharp-mcp-win32-x64": "0.7.8"
   },
   "publishConfig": {
     "access": "public",

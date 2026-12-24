@@ -48,6 +48,11 @@ jobs:
         run: dotnet format postgresql-sharp-mcp.slnx --verify-no-changes --no-restore
       - name: Real PostgreSQL MCP integration
         run: dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- integration
+      # The step above runs the framework-dependent build. Users get the trimmed, precompiled one, where a missing member fails only at run time.
+      - name: Integration against the trimmed self-contained server
+        run: |
+          dotnet publish src/PostgreSqlMcp/PostgreSqlMcp.csproj -c Release -r linux-x64 --self-contained -o artifacts/linux-x64
+          dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- integration --server artifacts/linux-x64/PostgreSqlMcp
       # Re-runs the same scenarios with FLOSS coverlet instrumenting the real server processes; fails below the line-coverage gate.
       - name: Measure statement coverage of the integration scenarios
         run: dotnet run --project tools/PostgreSqlMcp.Verify -c Release -- coverage --threshold 80
