@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType>
     <!-- Report trim-unsafe calls in every build, not only in a publish. -->
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
-    <Version>0.7.8</Version>
+    <Version>0.7.9</Version>
     <PackAsTool>true</PackAsTool>
     <PackageId>codegiveness.postgresql-sharp-mcp</PackageId>
     <ToolCommandName>postgresql-sharp-mcp</ToolCommandName>
