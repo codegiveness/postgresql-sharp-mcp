@@ -23,7 +23,7 @@ OpenSSF Scorecard's SAST check and reviewers need a code-scanning result on pull
 ## Consequences
 
 - Workflow changes remain a review item: the gate runs trusted base code but a PR can still change the workflow files; review them separately.
-- The comparator has an offline regression command (`sarif-regressions`) covering severity escalation, shifted fingerprints/locations, duplicates, incomplete reports and unsafe diagnostic text.
+- The comparator has offline unit tests (`SarifGate*Tests` in `tests/PostgreSqlMcp.Verify.Tests`) covering severity escalation, shifted fingerprints/locations, duplicates, incomplete reports and unsafe diagnostic text.
 
 ## Evidence
 

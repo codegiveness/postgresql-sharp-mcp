@@ -66,6 +66,14 @@ public sealed partial class SbomNormalizerTests
     }
 
     [Fact]
+    public void Components_keep_their_generated_order()
+    {
+        JsonElement bom = Parse(SbomNormalizer.Normalize("""{"serialNumber":"x","metadata":{"timestamp":"t"},"components":[{"name":"b"},{"name":"a"}]}""", BuildTime));
+
+        Assert.Equal(["b", "a"], bom.GetProperty("components").EnumerateArray().Select(static component => component.GetProperty("name").GetString()));
+    }
+
+    [Fact]
     public void Output_is_indented_json_with_one_trailing_newline()
     {
         string output = SbomNormalizer.Normalize(Bom(), BuildTime);
