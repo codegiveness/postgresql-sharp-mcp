@@ -305,13 +305,13 @@
       "postgresqlmcp.core": {
         "type": "Project",
         "dependencies": {
-          "ModelContextProtocol": "[2.5.0, )",
           "Npgsql": "[11.0.0, )"
         }
       },
       "postgresqlmcp.tools": {
         "type": "Project",
         "dependencies": {
+          "ModelContextProtocol": "[2.5.0, )",
           "PostgreSqlMcp.Core": "[1.0.0, )"
         }
       },

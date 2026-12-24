@@ -9,6 +9,9 @@
 - **Dependencies:** ModelContextProtocol 2.4.1 → 2.5.0 and Microsoft.Extensions.AI.Abstractions 11.0.1 → 11.1.0. The separate Microsoft.SourceLink.GitHub build package is gone because the .NET SDK includes Source Link. Tools, their parameters and their results are unchanged.
 - **Linux requirement documented:** the npm package, the .NET tool and the standalone archives need the ICU library (`libicu`) on Linux. Without it the server stops at startup with `Couldn't find a valid ICU package` and exit code 134, although `--version` still works with the .NET tool and the archives; installing the npm package 0.7.8 fails with the same message. The README lists the install command for Ubuntu 24.04, Debian 12 and Fedora. The container image already includes ICU. The requirement itself is not new.
 - **CPU requirement documented:** on Intel/AMD 64-bit computers, .NET 11 needs a CPU that supports `x86-64-v2`. The README links to Microsoft's description. The requirement itself is not new.
+- **Clear argument errors:** a tool call that leaves out a required argument or sends a value of the wrong type now returns the usual structured error with the new code `invalid_arguments`. Its message names the argument and the expected type, and never repeats the value. Before, the only answer was `An error occurred invoking '<tool>'.` Calls that worked before, including numbers sent as text such as `"limit":"2"`, still work.
+- **`null` options:** `null` for `format` (`explain_query`), `section` (`analyze_db_health`) or `order_by` (`get_top_queries`) now returns `invalid_arguments` instead of `internal_error`.
+- **Failed calls in the log:** the server writes a log entry to stderr for each failed tool call, with the tool name, error code, SQLSTATE and exception type only. Unexpected server failures (`internal_error`) show at the default log level; expected ones need `POSTGRES_LOG_LEVEL=information`.
 
 ## 0.7.8 - 2026-12-24
 

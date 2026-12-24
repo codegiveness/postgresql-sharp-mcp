@@ -5,6 +5,7 @@ using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Protocol;
 using PostgreSqlMcp.Core;
 using PostgreSqlMcp.Tools;
@@ -80,7 +81,6 @@ try { options = ServerOptions.Parse(args); }
 catch (ToolException ex) { await Console.Error.WriteLineAsync($"[startup] {ex.Message}"); return 1; }
 if (!Enum.TryParse(options.LogLevel, true, out LogLevel logLevel) || !Enum.IsDefined(logLevel))
 { await Console.Error.WriteLineAsync("[startup] Invalid log level."); return 1; }
-ToolReply.Configure(options);
 // Warnings never block startup: they name configurations whose real exposure exceeds what tools advertise.
 foreach (string warning in SecurityWarnings.Tls(options)) await Console.Error.WriteLineAsync($"[warning] {warning}");
 static async Task<bool> CheckDatabaseLockAsync(ServerOptions options, DatabaseRegistry registry, SqlExecutor executor)
@@ -112,10 +112,12 @@ if (options.Validate)
 {
     await using var registry = new DatabaseRegistry(options);
     using var executor = new SqlExecutor(options, registry);
+    // The report itself carries the failure, so nothing is logged.
+    var reply = new ToolReply(options, NullLogger<ToolReply>.Instance);
     bool ok = true;
     foreach (string target in registry.TargetNames)
     {
-        CallToolResult result = await ToolReply.Run(target, async () =>
+        CallToolResult result = await reply.Run("--validate", target, async () =>
         {
             // Validate through the database the server would actually open, never a bootstrap database outside the lock.
             // The report stays keyed by profile alias; its row names the database actually reached.

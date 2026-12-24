@@ -7,10 +7,13 @@ using Npgsql;
 
 namespace PostgreSqlMcp.Core;
 
-internal sealed record TableColumns(string Schema, string Table, IReadOnlyList<string> Columns, bool Truncated);
-internal sealed record AvailableColumns(IReadOnlyList<TableColumns> Tables, bool Truncated);
-internal sealed record SimilarRelation(string Schema, string Name);
-internal sealed record SimilarRelations(IReadOnlyList<SimilarRelation> Relations, bool Truncated);
+public sealed record TableColumns(string Schema, string Table, IReadOnlyList<string> Columns, bool Truncated);
+public sealed record AvailableColumns(IReadOnlyList<TableColumns> Tables, bool Truncated);
+public sealed record SimilarRelation(string Schema, string Name);
+public sealed record SimilarRelations(IReadOnlyList<SimilarRelation> Relations, bool Truncated);
+
+/// <summary>What a lookup found: columns for a wrong column name, relations for a wrong relation name, or neither.</summary>
+internal sealed record SuggestedNames(AvailableColumns? Columns, SimilarRelations? Relations);
 
 /// <summary>
 /// Real names for a wrong column (42703) or relation (42P01) in a caller's statement. The catalog queries return only
@@ -61,12 +64,12 @@ internal static class NameSuggestions
         LIMIT $2
         """;
 
-    /// <summary>Runs the lookup that fits the error, if the statement identifies its subject. Returns null when there is nothing certain to add.</summary>
-    public static async Task<object?> FindAsync(SqlSession session, string sqlState, string statement, int position, CancellationToken ct)
+    /// <summary>Runs the lookup that fits the error, if the statement identifies its subject. Returns nothing when there is nothing certain to add.</summary>
+    public static async Task<SuggestedNames> FindAsync(SqlSession session, string sqlState, string statement, int position, CancellationToken ct)
     {
         if (sqlState == PostgresErrorCodes.UndefinedColumn)
-            return StatementNames.FindColumn(statement, position) is { } column ? await ColumnsAsync(session, column, ct).ConfigureAwait(false) : null;
-        return StatementNames.FindRelation(statement, position) is { } relation ? await RelationsAsync(session, relation, ct).ConfigureAwait(false) : null;
+            return new(StatementNames.FindColumn(statement, position) is { } column ? await ColumnsAsync(session, column, ct) : null, null);
+        return new(null, StatementNames.FindRelation(statement, position) is { } relation ? await RelationsAsync(session, relation, ct) : null);
     }
 
     private static async Task<AvailableColumns?> ColumnsAsync(SqlSession session, ColumnReference wrong, CancellationToken ct)
