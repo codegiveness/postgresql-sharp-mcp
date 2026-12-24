@@ -2,10 +2,6 @@
 
 Project source: MIT, Copyright (c) 2026 codegiveness; see LICENSE.
 
-## Source attribution
-
-- Portions adapted from **codegiveness/mssql-mcp**, MIT, Copyright (c) 2026 codegiveness. https://github.com/codegiveness/mssql-mcp
-
 ## Distributed dependencies
 
 - **Npgsql 11.0.0**: PostgreSQL license; Copyright 2026 The Npgsql Development Team. Package repository commit `4d174200ed48e3e3ab16419dbf84dd655da59de6`. Exact source license preserved in `LICENSES/Npgsql.txt`. https://github.com/npgsql/npgsql

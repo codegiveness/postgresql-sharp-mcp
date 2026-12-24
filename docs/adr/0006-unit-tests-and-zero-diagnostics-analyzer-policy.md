@@ -6,7 +6,7 @@ Accepted (lands in 0.7.3; not yet in a released version at the time of writing)
 
 ## Context
 
-Today the repository's behavioral evidence comes from the verifier (`tools/PostgreSqlMcp.Verify`), whose `integration` command needs a Docker PostgreSQL fixture, and from the offline `sarif-regressions` and `release-regressions` commands. There is no unit-test project, so pure logic such as the SQL guard, option parsing and TLS policy is only exercised through Docker-backed scenarios. Style enforcement is limited to the rules in [`.editorconfig`](../../.editorconfig), checked by `dotnet format style ... --severity warn` in CI ([CONTRIBUTING](../../CONTRIBUTING.md#coding-standards)). The sibling project `mssql-mcp` adopted `AnalysisLevel=latest-recommended` and a unit-test layer in its ADRs 0013 and 0020 (it chose suppressing six rules through `NoWarn`; this project does not copy that).
+Today the repository's behavioral evidence comes from the verifier (`tools/PostgreSqlMcp.Verify`), whose `integration` command needs a Docker PostgreSQL fixture, and from the offline `sarif-regressions` and `release-regressions` commands. There is no unit-test project, so pure logic such as the SQL guard, option parsing and TLS policy is only exercised through Docker-backed scenarios. Style enforcement is limited to the rules in [`.editorconfig`](../../.editorconfig), checked by `dotnet format style ... --severity warn` in CI ([CONTRIBUTING](../../CONTRIBUTING.md#coding-standards)).
 
 ## Decision
 
@@ -19,7 +19,7 @@ For release 0.7.3, as repository engineering with no change to MCP tools, the SQ
 ## Alternatives considered
 
 - **Keep the integration verifier as the only test layer**: leaves pure logic dependent on Docker and slow feedback.
-- **Enable the analyzer level and suppress high-volume rules through `NoWarn`** (the sibling's ADR 0020 approach): rejected here in favor of a zero-diagnostics target.
+- **Enable the analyzer level and suppress high-volume rules through `NoWarn`**: rejected here in favor of a zero-diagnostics target.
 
 ## Consequences
 
@@ -30,5 +30,4 @@ For release 0.7.3, as repository engineering with no change to MCP tools, the SQ
 ## Evidence
 
 - [`.editorconfig`](../../.editorconfig), the `dotnet format` step in [ci.yml](../../.github/workflows/ci.yml), and the absence of a test project in [postgresql-sharp-mcp.slnx](../../postgresql-sharp-mcp.slnx) at 0.7.2.
-- Sibling references: `docs/adr/0013-testing-strategy.md` and `docs/adr/0020-roslyn-analyzer-strategy-hybrid-suppression.md` in [codegiveness/mssql-mcp](https://github.com/codegiveness/mssql-mcp).
 - No commit exists for this decision yet; link it here when the 0.7.3 change merges.
