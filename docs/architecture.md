@@ -34,7 +34,8 @@ Three projects keep one dependency direction, `Core <- Tools <- App`:
 
 | File | Role |
 |---|---|
-| `ServerOptions.cs` | Parses command-line options, `POSTGRES_*` environment variables, targets JSON/file and the database lock into one immutable options object, enforcing every bound and rejecting conflicting credential sources. |
+| `ServerOptions.cs` | The immutable options object. |
+| `ServerOptionsParser.cs` | Parses command-line options, `POSTGRES_*` environment variables (through a lookup the caller supplies), targets JSON/file and the database lock into `ServerOptions`, enforcing every bound and rejecting conflicting credential sources. |
 | `DatabaseRegistry.cs` | Holds connection profiles. Normalizes each connection string and overrides the settings the server must own (pooling, timeouts, no multiplexing, no error detail, no parameter logging, application name). Enforces the database lock and resolves `target`/`database`. Keeps a bounded least-recently-used cache of Npgsql data sources. |
 | `SqlExecutor.cs` | `SqlExecutor` gates each call (access mode, concurrency limit, one deadline covering queue, connect and execution) and owns the transaction lifecycle. `SqlSession` is the only route to SQL: it validates the statement, batches transaction setup with the first statement, wraps paging and reads results through row, byte, cell and column limits. |
 | `StatementNames.cs`, `NameSuggestions.cs` | After a wrong column or table name, `StatementNames` finds which relation the name refers to and gives up when that is not certain; `NameSuggestions` reads the real names in a separate short `READ ONLY` transaction. |
@@ -59,7 +60,7 @@ Three projects keep one dependency direction, `Core <- Tools <- App`:
 
 ### App
 
-`Program.cs` prints `--help`/`--version`, parses options, optionally runs `--validate` (a read-only connectivity query plus the privilege/TLS warnings and the lock check; advisory lock findings are warnings, strict findings fail it), and otherwise runs the lock check, registers the services and starts the MCP SDK on stdio. Configuration errors exit with a fixed message on stderr.
+`Program.cs` prints `--help` (the text in `HelpText.cs`) and `--version`, parses options, runs the checks in `StartupChecks.cs`, then registers the services and starts the MCP SDK on stdio. `StartupChecks.cs` holds the log level check, the TLS warnings, the lock check and `--validate` (a read-only connectivity query plus the privilege/TLS warnings and the lock check; advisory lock findings are warnings, strict findings fail it). Configuration errors exit with a fixed message on stderr.
 
 ## Request flow
 

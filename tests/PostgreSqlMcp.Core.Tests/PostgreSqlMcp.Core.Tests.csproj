@@ -13,5 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/PostgreSqlMcp.Core/PostgreSqlMcp.Core.csproj" />
+    <!-- The help text lives in the executable, which tests do not reference; HelpTextTests compares it with the parser. -->
+    <Compile Include="../../src/PostgreSqlMcp/HelpText.cs" Link="HelpText.cs" />
   </ItemGroup>
 </Project>
