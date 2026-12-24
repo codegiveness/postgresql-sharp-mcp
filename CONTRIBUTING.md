@@ -312,7 +312,7 @@ Every change to `main` is reviewed before it merges, whoever wrote it. The repos
 - Dependency updates have their release notes and advisory impact read, and locked restore still passes.
 - The [coding standards](#coding-standards) hold.
 
-**What makes a change acceptable.** All required checks pass (build and integration, installation on Linux/Windows/macOS, dependency audit, CodeQL gate, secret and container scanning, fuzzing), conversations are resolved, the title follows the [commit format](docs/git-workflow.md#commits), and the reviewer has no unanswered finding about correctness, security or maintainability. The maintainer decides when those conditions hold and merges with Squash and merge.
+**What makes a change acceptable.** All required checks pass (build and integration, installation on Linux/Windows, dependency audit, CodeQL gate, secret and container scanning, fuzzing), conversations are resolved, the title follows the [commit format](docs/git-workflow.md#commits), and the reviewer has no unanswered finding about correctness, security or maintainability. The maintainer decides when those conditions hold and merges with Squash and merge.
 
 ### Small tasks for new contributors
 

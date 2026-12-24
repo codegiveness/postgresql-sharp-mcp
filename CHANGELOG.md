@@ -6,6 +6,7 @@ No tool name, parameter, environment variable, default or output field changes.
 
 - **Smaller and faster-starting packages:** the npm platform packages, per-RID .NET tool packages and standalone archives are now trimmed and precompiled. Downloads shrink from 35–40 MB to 16–19 MB. On one Linux x64 machine the server was ready in 192 ms instead of 297 ms and used 48 MB instead of 65 MB of memory when idle. The container image is unchanged.
 - **npm installer:** the installer is now part of the server instead of a second program in each platform package. The install command is unchanged.
+- **macOS check no longer blocks:** CI still installs the packages on macOS and reports the result, but merging and releasing no longer wait for it, because GitHub often has no macOS machine available. Repository process only.
 
 ## 0.7.7 - 2026-12-22
 
