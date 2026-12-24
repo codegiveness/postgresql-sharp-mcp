@@ -23,7 +23,8 @@ public sealed class ServerExitTests : IDisposable
 
         Assert.Equal(1, exitCode);
         Assert.Empty(output);
-        Assert.Equal("[startup] The server stopped on an unrecoverable host error (UnauthorizedAccessException)." + Environment.NewLine, error);
+        // Which of the two handled types the runtime throws for this handle depends on the operating system.
+        Assert.Matches(@"\A\[startup\] The server stopped on an unrecoverable host error \((UnauthorizedAccess|IO)Exception\)\.\r?\n\z", error);
     }
 
     [Fact]
