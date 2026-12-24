@@ -19,6 +19,8 @@ internal static class Program
                 await Integration.RunAsync(root);
             else if (args is ["integration", "--no-build"])
                 await Integration.RunAsync(root, build: false);
+            else if (args is ["integration", "--server", var server])
+                await Integration.RunAsync(root, build: false, Path.GetFullPath(server));
             else if (args is ["coverage", .. var coverageOptions])
                 await Coverage.RunAsync(root, coverageOptions);
             else if (args is ["sarif", "--baseline", var baseline, "--candidate", var candidate])
@@ -85,7 +87,7 @@ internal static class Program
                 await Packages.RunAsync(root, artifacts, targetsFile, installationOnly);
             }
             else
-                throw new VerificationException("Usage: integration [--no-build] | coverage [--output directory] [--threshold line-percent] | packages [--artifacts directory] [--targets-file disposable-targets.json | --installation-only] | package-vulnerabilities [--artifacts directory] [--archives directory] | sarif --baseline directory --candidate directory | sarif-regressions | release-regressions | version | pr-title (reads PR_TITLE) | " + PinnedTools.Usage + " | install-tool-regressions | workflows | endpoints | secret-detectors");
+                throw new VerificationException("Usage: integration [--no-build | --server published-executable] | coverage [--output directory] [--threshold line-percent] | packages [--artifacts directory] [--targets-file disposable-targets.json | --installation-only] | package-vulnerabilities [--artifacts directory] [--archives directory] | sarif --baseline directory --candidate directory | sarif-regressions | release-regressions | version | pr-title (reads PR_TITLE) | " + PinnedTools.Usage + " | install-tool-regressions | workflows | endpoints | secret-detectors");
             return 0;
         }
         catch (Exception ex)

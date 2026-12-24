@@ -9,6 +9,7 @@ using ModelContextProtocol.Protocol;
 using PostgreSqlMcp.Core;
 using PostgreSqlMcp.Tools;
 
+if (args is [NpmInstaller.Argument]) return await NpmInstaller.RunAsync();
 if (args.Contains("--help", StringComparer.Ordinal) || args.Contains("-h", StringComparer.Ordinal))
 {
     Console.WriteLine("""

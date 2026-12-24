@@ -79,7 +79,7 @@ A base connection string from the environment creates the `primary` profile; opt
 
 ## Build, packaging and verification
 
-- `tools/PostgreSqlMcp.Build` builds the npm packages (one main package plus five platform packages) and archives; `tools/PostgreSqlMcp.NpmInstall` is the installer those packages run; `tools/PostgreSqlMcp.Release` publishes and reconciles GitHub, npm and NuGet artifacts; `tools/Shared` holds the common process runner. All are C#.
+- `tools/PostgreSqlMcp.Build` builds the npm packages (one main package plus five platform packages) and archives; the server's own `NpmInstaller` is the postinstall step those packages run; `tools/PostgreSqlMcp.Release` publishes and reconciles GitHub, npm and NuGet artifacts; `tools/Shared` holds the common process runner. All are C#.
 - `tools/PostgreSqlMcp.Verify` is the test harness: a disposable PostgreSQL fixture (Docker), a stdio MCP client and 19 live scenario groups, plus offline groups for subprocess handling, the SARIF gate and release logic. `tools/PostgreSqlMcp.Fuzz` is the SharpFuzz/libFuzzer campaign over `SqlGuard`.
 - CI (`.github/workflows/`) runs the verifier, package installation on Linux/Windows/macOS, CodeQL, dependency audit, secret scanning, container scanning, fuzzing and Scorecard. The release workflow builds, attests and publishes ([security posture](security-posture.md#supply-chain-evidence)).
 
