@@ -6,6 +6,7 @@
 - **README:** the project badges include the TensorBlock MCP Index listing.
 - **SQL with non-ASCII characters:** the single-statement check now reads names, dollar-quote tags and whitespace as PostgreSQL does. Valid SQL such as a `$§$ ... $§$` quoted value is no longer refused with `invalid_sql`. Some malformed texts holding more than one statement now return `invalid_sql` instead of PostgreSQL's `postgresql_error`.
 - **Failed standard input or output:** when the server cannot read or write its stdio streams, it prints one `[startup]` line on stderr with the error type and exits with code 1, instead of crashing with a stack trace (exit code 134 on Linux). Set the log level to `debug` or `trace` to see the details.
+- **Dependencies:** ModelContextProtocol 2.4.1 → 2.5.0 and Microsoft.Extensions.AI.Abstractions 11.0.1 → 11.1.0. The separate Microsoft.SourceLink.GitHub build package is gone because the .NET SDK includes Source Link. Tools, their parameters and their results are unchanged.
 
 ## 0.7.8 - 2026-12-24
 
