@@ -33,7 +33,7 @@ public sealed class SqlGuardPropertyTests
 
     // The double-quote fragment is doubled, which is how a quoted identifier carries a quote.
     private static readonly Gen<string> QuotedIdentifier =
-        from body in Pieces([.. Inert.Where(piece => piece != "''"), "\"\""], 4) select $"\"{body}\"";
+        from body in Pieces([.. Inert.Where(static piece => piece != "''"), "\"\""], 4) select $"\"{body}\"";
 
     private static readonly Gen<string> DollarQuoted =
         from tag in Gen.Elements("", "t", "_a1", "body")
@@ -89,7 +89,7 @@ public sealed class SqlGuardPropertyTests
                              from statement in Statement
                              from semicolon in Gen.Elements(false, true)
                              from trail in Comments
-                             select (lead, statement, semicolon, trail)), input =>
+                             select (lead, statement, semicolon, trail)), static input =>
         {
             (string lead, string statement, bool semicolon, string trail) = input;
             string sql = lead + statement + (semicolon ? ";" : "") + trail;
@@ -160,7 +160,7 @@ public sealed class SqlGuardPropertyTests
 
     [Property(MaxTest = Runs, EndSize = MaxSize, Replay = Seed)]
     public Property Arbitrary_input_is_accepted_as_a_prefix_or_rejected_with_invalid_sql() =>
-        Prop.ForAll(Arb.From(Gen.OneOf(TokenSoup, ArbMap.Default.GeneratorFor<string>(), Gen.Elements("\0", "SELECT 1\0"))), sql =>
+        Prop.ForAll(Arb.From(Gen.OneOf(TokenSoup, ArbMap.Default.GeneratorFor<string>(), Gen.Elements("\0", "SELECT 1\0"))), static sql =>
         {
             try
             {

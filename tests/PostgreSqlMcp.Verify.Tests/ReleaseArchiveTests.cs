@@ -51,8 +51,8 @@ public sealed class ReleaseArchiveTests : IDisposable
 
         Assert.Equal(File.ReadAllBytes(firstZip), File.ReadAllBytes(secondZip));
         using ZipArchive zip = ZipFile.OpenRead(firstZip);
-        Assert.Equal(["a.txt", "lib/b.bin", "lib/nested/m.txt", "z.txt"], zip.Entries.Select(entry => entry.FullName));
-        Assert.All(zip.Entries, entry => Assert.Equal(ReleaseArchive.ZipTimestamp.DateTime, entry.LastWriteTime.DateTime));
+        Assert.Equal(["a.txt", "lib/b.bin", "lib/nested/m.txt", "z.txt"], zip.Entries.Select(static entry => entry.FullName));
+        Assert.All(zip.Entries, static entry => Assert.Equal(ReleaseArchive.ZipTimestamp.DateTime, entry.LastWriteTime.DateTime));
     }
 
     [Fact]

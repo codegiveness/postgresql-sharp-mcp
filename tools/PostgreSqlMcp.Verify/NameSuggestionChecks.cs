@@ -213,7 +213,7 @@ internal static class NameSuggestionChecks
     private static async Task<int> LookupsAsync(PostgresFixture fixture)
     {
         ProcessResult result = await fixture.SqlAsync(Database, "SELECT 'lookups=' || count(*) FROM pg_stat_statements WHERE query LIKE '%has_column_privilege(c.oid%' AND query NOT LIKE '%lookups=%';");
-        string line = result.Output.Split('\n').Select(text => text.Trim()).Single(text => text.StartsWith("lookups=", StringComparison.Ordinal));
+        string line = result.Output.Split('\n').Select(static text => text.Trim()).Single(static text => text.StartsWith("lookups=", StringComparison.Ordinal));
         return int.Parse(line["lookups=".Length..], System.Globalization.CultureInfo.InvariantCulture);
     }
 }

@@ -31,7 +31,7 @@ internal static class PinnedTools
             "11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e", "shellcheck-v0.12.0/shellcheck")
     ];
 
-    public static string Usage => $"install-tool <{string.Join('|', All.Select(tool => tool.Name))}> --output directory";
+    public static string Usage => $"install-tool <{string.Join('|', All.Select(static tool => tool.Name))}> --output directory";
 
     public static PinnedTool Get(string name) =>
         All.SingleOrDefault(tool => tool.Name == name) ?? throw new VerificationException($"Unknown pinned tool. Usage: {Usage}");
@@ -77,7 +77,7 @@ internal static class PinnedTools
     /// decided by the SHA-256 check in <see cref="InstallArchiveAsync"/>, which runs after this completes.
     /// </summary>
     internal static Task DownloadAsync(PinnedTool tool, Uri url, string destination) =>
-        DownloadAsync(tool, url, destination, () => new HttpClient { Timeout = Timeout.InfiniteTimeSpan },
+        DownloadAsync(tool, url, destination, static () => new HttpClient { Timeout = Timeout.InfiniteTimeSpan },
             DownloadAttempts, DownloadAttemptTimeout, DownloadRetryDelay);
 
     /// <summary>Test seam: the client factory and delays are replaceable; the retry rules are not.</summary>

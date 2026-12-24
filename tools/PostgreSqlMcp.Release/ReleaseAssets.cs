@@ -34,7 +34,7 @@ internal static class ReleaseAssets
     public static async Task<IReadOnlyList<LocalAsset>> PlanUploadsAsync(
         IReadOnlyList<LocalAsset> local, IReadOnlyList<RemoteAsset> remote, Func<string, Task<string>> hashRemoteAsync)
     {
-        var existing = remote.ToDictionary(asset => asset.Name, StringComparer.Ordinal);
+        var existing = remote.ToDictionary(static asset => asset.Name, StringComparer.Ordinal);
         var missing = new List<LocalAsset>();
         foreach (LocalAsset asset in local)
         {

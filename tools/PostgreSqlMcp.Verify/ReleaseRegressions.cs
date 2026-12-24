@@ -32,7 +32,7 @@ internal static partial class ReleaseRegressions
     private static void ToolPackageNames()
     {
         string[] names = [.. NuGetTool.FileNames("tool", "1.2.3")];
-        Check.That(names.Length == 6 && names[^1] == "tool.1.2.3.nupkg" && names[..^1].All(name => ToolPackageFileName().IsMatch(name)),
+        Check.That(names.Length == 6 && names[^1] == "tool.1.2.3.nupkg" && names[..^1].All(static name => ToolPackageFileName().IsMatch(name)),
             "The .NET tool must be one pointer package, published last, plus one package per RID.");
         Check.That(names.Distinct().Count() == names.Length && NuGetTool.PackageIds("tool").Count() == names.Length, "Tool package ids must be unique and match the file names.");
     }
@@ -100,8 +100,8 @@ internal static partial class ReleaseRegressions
             "Zip archives must not depend on on-disk modification times.");
 
         using (ZipArchive zip = ZipFile.OpenRead(first))
-            Check.That(zip.Entries.Select(entry => entry.FullName).SequenceEqual(["alpha.txt", "sub/nested.txt", "zeta.txt"])
-                && zip.Entries.All(entry => entry.LastWriteTime.DateTime == ReleaseArchive.ZipTimestamp.DateTime),
+            Check.That(zip.Entries.Select(static entry => entry.FullName).SequenceEqual(["alpha.txt", "sub/nested.txt", "zeta.txt"])
+                && zip.Entries.All(static entry => entry.LastWriteTime.DateTime == ReleaseArchive.ZipTimestamp.DateTime),
                 "Zip entries must be sorted with the fixed timestamp.");
 
         File.WriteAllText(Path.Combine(source, "alpha.txt"), "changed");
@@ -174,8 +174,8 @@ internal static partial class ReleaseRegressions
 
         using var document = JsonDocument.Parse(first);
         JsonElement root = document.RootElement;
-        Check.That(root.EnumerateObject().Select(property => property.Name).SequenceEqual(["bomFormat", "specVersion", "serialNumber", "version", "metadata", "components"])
-            && root.GetProperty("components").EnumerateArray().Select(component => component.GetProperty("name").GetString()).SequenceEqual(["b", "a"]),
+        Check.That(root.EnumerateObject().Select(static property => property.Name).SequenceEqual(["bomFormat", "specVersion", "serialNumber", "version", "metadata", "components"])
+            && root.GetProperty("components").EnumerateArray().Select(static component => component.GetProperty("name").GetString()).SequenceEqual(["b", "a"]),
             "SBOM normalization must keep the generated property and component order.");
         Check.That(root.GetProperty("metadata").GetProperty("timestamp").GetString() == "2026-03-04T03:06:07Z", "The SBOM timestamp must be the given build time in UTC.");
         string serial = root.GetProperty("serialNumber").GetString()!;

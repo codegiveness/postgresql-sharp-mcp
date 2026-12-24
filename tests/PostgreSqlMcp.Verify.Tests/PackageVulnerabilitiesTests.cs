@@ -19,7 +19,7 @@ public sealed class PackageVulnerabilitiesTests : IDisposable
               {"VulnerabilityID":"CVE-2026-1","PkgName":"Microsoft.NETCore.App.Runtime.linux-x64","InstalledVersion":"11.0.0","FixedVersion":"11.0.1","Severity":"HIGH"}]}]}
             """;
 
-        VerificationException exception = Assert.Throws<VerificationException>(() =>
+        VerificationException exception = Assert.Throws<VerificationException>(static () =>
             PackageVulnerabilities.Evaluate(report, 0, ["pkg/PostgreSqlMcp.deps.json"]));
 
         Assert.Contains("CVE-2026-1", exception.Message, StringComparison.Ordinal);
@@ -34,7 +34,7 @@ public sealed class PackageVulnerabilitiesTests : IDisposable
 
         PackageVulnerabilities.Evaluate(report, 0, ["pkg/PostgreSqlMcp.deps.json"]);
 
-        VerificationException exception = Assert.Throws<VerificationException>(() =>
+        VerificationException exception = Assert.Throws<VerificationException>(static () =>
             PackageVulnerabilities.Evaluate(report, 0, ["pkg/PostgreSqlMcp.deps.json", "other/PostgreSqlMcp.deps.json"]));
         Assert.Contains("other/PostgreSqlMcp.deps.json", exception.Message, StringComparison.Ordinal);
     }
@@ -48,7 +48,7 @@ public sealed class PackageVulnerabilitiesTests : IDisposable
 
     [Fact]
     public void Nonzero_exit_without_findings_fails_closed() =>
-        Assert.Throws<VerificationException>(() => PackageVulnerabilities.Evaluate("""{"SchemaVersion":2}""", 2, []));
+        Assert.Throws<VerificationException>(static () => PackageVulnerabilities.Evaluate("""{"SchemaVersion":2}""", 2, []));
 
     [Fact]
     public void Zip_entries_cannot_escape_the_extraction_directory()

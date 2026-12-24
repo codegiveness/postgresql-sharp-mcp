@@ -31,8 +31,8 @@ internal sealed class OutputPolicy
     /// so this is not a guarantee that arbitrary secrets cannot appear.
     /// </summary>
     public static OutputPolicy Redact(IEnumerable<string?> secrets) =>
-        new(Mode.Redact, [.. secrets.Where(secret => !string.IsNullOrEmpty(secret)).Select(secret => secret!).Distinct(StringComparer.Ordinal)
-            .OrderByDescending(secret => secret.Length)]);
+        new(Mode.Redact, [.. secrets.Where(static secret => !string.IsNullOrEmpty(secret)).Select(static secret => secret!).Distinct(StringComparer.Ordinal)
+            .OrderByDescending(static secret => secret.Length)]);
 
     internal bool Redirects => mode != Mode.Inherit;
     internal bool Keeps => mode is Mode.Capture or Mode.Redact;
@@ -84,11 +84,11 @@ internal static class ProcessRunner
         if (OperatingSystem.IsWindows() && Path.GetExtension(spec.File) is ".cmd" or ".bat")
         {
             string[] words = [spec.File, .. arguments];
-            if (!words.All(word => !word.Contains('"', StringComparison.Ordinal) && !word.Contains('%', StringComparison.Ordinal) && !word.Contains('!', StringComparison.Ordinal) && !word.Contains('\r', StringComparison.Ordinal) && !word.Contains('\n', StringComparison.Ordinal)))
+            if (!words.All(static word => !word.Contains('"', StringComparison.Ordinal) && !word.Contains('%', StringComparison.Ordinal) && !word.Contains('!', StringComparison.Ordinal) && !word.Contains('\r', StringComparison.Ordinal) && !word.Contains('\n', StringComparison.Ordinal)))
                 throw new ArgumentException("Unsupported metacharacter in Windows command path or argument.");
             info.FileName = Environment.GetEnvironmentVariable("ComSpec")
                 ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
-            info.Arguments = "/d /s /c \"" + string.Join(" ", words.Select(word => "\"" + word + "\"")) + "\"";
+            info.Arguments = "/d /s /c \"" + string.Join(" ", words.Select(static word => "\"" + word + "\"")) + "\"";
         }
         else
             foreach (string argument in arguments) info.ArgumentList.Add(argument);

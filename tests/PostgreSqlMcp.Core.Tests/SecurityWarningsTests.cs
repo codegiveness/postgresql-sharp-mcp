@@ -9,7 +9,7 @@ public sealed class SecurityWarningsTests
 {
     private static ServerOptions Options(params (string Alias, string Connection)[] targets) => new()
     {
-        Targets = new ReadOnlyDictionary<string, string>(targets.ToDictionary(pair => pair.Alias, pair => pair.Connection, StringComparer.Ordinal))
+        Targets = new ReadOnlyDictionary<string, string>(targets.ToDictionary(static pair => pair.Alias, static pair => pair.Connection, StringComparer.Ordinal))
     };
 
     [Theory]
@@ -55,7 +55,7 @@ public sealed class SecurityWarningsTests
     [Fact]
     public void More_than_five_aliases_are_summarised()
     {
-        (string, string)[] targets = [.. Enumerable.Range(1, 8).Select(i => ($"p{i}", "Host=db.example.test;Database=app;Username=reader;SSL Mode=Require"))];
+        (string, string)[] targets = [.. Enumerable.Range(1, 8).Select(static i => ($"p{i}", "Host=db.example.test;Database=app;Username=reader;SSL Mode=Require"))];
 
         string warning = Assert.Single(SecurityWarnings.Tls(Options(targets)));
 

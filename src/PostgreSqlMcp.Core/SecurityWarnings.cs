@@ -42,7 +42,7 @@ public static class SecurityWarnings
         // One line per distinct server login (host, port, user, mode) naming its profiles: lock aliases of one connection
         // string share a line, while profiles that reach different ports or users are each named.
         var groups = new Dictionary<(string Host, int Port, string? User, SslMode Mode), List<string>>();
-        foreach ((string alias, string connectionString) in options.Targets.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        foreach ((string alias, string connectionString) in options.Targets.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
         {
             var builder = new NpgsqlConnectionStringBuilder(connectionString);
             if (builder.SslMode is SslMode.VerifyCA or SslMode.VerifyFull) continue;
@@ -78,7 +78,7 @@ public static class SecurityWarnings
         {
             try
             {
-                List<string> found = await executor.WithSessionAsync(registry.GetDiscoveryDatabase(target), async (session, token) =>
+                List<string> found = await executor.WithSessionAsync(registry.GetDiscoveryDatabase(target), static async (session, token) =>
                 {
                     await using SessionReader result = await session.ExecuteReaderAsync([new NpgsqlBatchCommand(RoleSql)],
                         System.Data.CommandBehavior.Default, token).ConfigureAwait(false);

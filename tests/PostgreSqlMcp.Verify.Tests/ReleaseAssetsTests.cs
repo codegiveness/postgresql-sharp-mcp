@@ -30,7 +30,7 @@ public sealed class ReleaseAssetsTests
     {
         IReadOnlyList<LocalAsset> plan = await ReleaseAssets.PlanUploadsAsync([Local("new.zip"), Local("old.zip")], [new("old.zip", "uploaded", "sha256:" + Digest)], NoRemoteHash);
 
-        Assert.Equal(["new.zip"], plan.Select(asset => asset.Name));
+        Assert.Equal(["new.zip"], plan.Select(static asset => asset.Name));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class ReleaseAssetsTests
     [Fact]
     public async Task A_different_existing_asset_is_never_replaced()
     {
-        InvalidOperationException ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        InvalidOperationException ex = await Assert.ThrowsAsync<InvalidOperationException>(static () =>
             ReleaseAssets.PlanUploadsAsync([Local("a.zip")], [new("a.zip", "uploaded", "sha256:" + new string('f', 64))], NoRemoteHash));
 
         Assert.Contains("already exists with different content", ex.Message, StringComparison.Ordinal);
@@ -54,7 +54,7 @@ public sealed class ReleaseAssetsTests
     [Fact]
     public async Task An_incomplete_upload_must_be_deleted_deliberately()
     {
-        InvalidOperationException ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        InvalidOperationException ex = await Assert.ThrowsAsync<InvalidOperationException>(static () =>
             ReleaseAssets.PlanUploadsAsync([Local("a.zip")], [new("a.zip", "starter", null)], NoRemoteHash));
 
         Assert.Contains("is in state 'starter', not a completed upload", ex.Message, StringComparison.Ordinal);
@@ -79,6 +79,6 @@ public sealed class ReleaseAssetsTests
     }
 
     [Fact]
-    public async Task A_hashed_remote_asset_that_differs_is_rejected() => await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                                                                                   ReleaseAssets.PlanUploadsAsync([Local("a.zip")], [new("a.zip", "uploaded", null)], _ => Task.FromResult(new string('e', 64))));
+    public async Task A_hashed_remote_asset_that_differs_is_rejected() => await Assert.ThrowsAsync<InvalidOperationException>(static () =>
+                                                                                   ReleaseAssets.PlanUploadsAsync([Local("a.zip")], [new("a.zip", "uploaded", null)], static _ => Task.FromResult(new string('e', 64))));
 }

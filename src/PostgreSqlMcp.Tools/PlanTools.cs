@@ -266,7 +266,7 @@ public sealed partial class PlanTools(SqlExecutor executor, ServerOptions option
             if (node.TryGetProperty("Plans", out JsonElement children))
                 for (int i = children.GetArrayLength() - 1; i >= 0; i--) pending.Push(children[i]);
         }
-        top.Sort((a, b) =>
+        top.Sort(static (a, b) =>
         {
             int cost = (b.TotalCost ?? 0).CompareTo(a.TotalCost ?? 0);
             return cost == 0 ? a.Ordinal.CompareTo(b.Ordinal) : cost;

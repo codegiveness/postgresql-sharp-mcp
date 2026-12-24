@@ -8,7 +8,7 @@ using SharpFuzz;
 if (args.Length > 0 && args[0] == "campaign")
     return await FuzzCampaign.RunAsync(args);
 
-Fuzzer.LibFuzzer.Run(data =>
+Fuzzer.LibFuzzer.Run(static data =>
 {
     // UTF-8 mirrors JSON SQL transport; UTF-16 also explores individual CLR code units.
     CheckSql(Encoding.UTF8.GetString(data));

@@ -133,7 +133,7 @@ internal static class PackageBuilder
             CopyFile(Path.Combine(root, name), Path.Combine(stage, name));
         foreach (string notice in Directory.EnumerateFiles(Path.Combine(root, "LICENSES"), "*.txt"))
             CopyFile(notice, Path.Combine(stage, "LICENSES", Path.GetFileName(notice)));
-        foreach (string relative in ServerProjects.Select(name => Path.Combine("src", name)))
+        foreach (string relative in ServerProjects.Select(static name => Path.Combine("src", name)))
             StageProject(Path.Combine(root, relative), Path.Combine(stage, relative));
     }
 
@@ -215,7 +215,7 @@ internal static class PackageBuilder
             "RestoreLockedMode=true", "EnableSourceControlManagerQueries=false", "EnableSourceLink=false", "EmbedUntrackedSources=false",
             "DebugType=None", "DebugSymbols=false", "IncludeSymbols=false", $"PathMap={stage}=/_/"
         ];
-        ProcessResult result = await ProcessRunner.RunAsync(new ProcessSpec("dotnet", [.. arguments, .. properties.Select(property => $"-p:{property}")])
+        ProcessResult result = await ProcessRunner.RunAsync(new ProcessSpec("dotnet", [.. arguments, .. properties.Select(static property => $"-p:{property}")])
         {
             WorkingDirectory = stage,
             Timeout = Timeout.InfiniteTimeSpan,
@@ -263,7 +263,7 @@ internal static class PackageBuilder
             foreach (string document in Documents.Concat(["LICENSES/DotNet.txt", "LICENSES/DotNet-ThirdParty.txt", "LICENSES/Npgsql.txt", "LICENSES/ModelContextProtocol.txt"]))
                 if (archive.GetEntry(document) is null)
                     throw new InvalidDataException($"NuGet package {name} is missing required notice {document}.");
-            if (archive.Entries.Any(entry => entry.FullName.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase) ||
+            if (archive.Entries.Any(static entry => entry.FullName.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase) ||
                 entry.FullName.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) ||
                 entry.FullName.Contains("PostgreSqlMcp.Build", StringComparison.Ordinal)))
                 throw new InvalidDataException($"NuGet package {name} contains source/debug files or packaging tooling.");

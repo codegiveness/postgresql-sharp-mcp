@@ -72,7 +72,7 @@ internal static class NameSuggestions
     private static async Task<AvailableColumns?> ColumnsAsync(SqlSession session, ColumnReference wrong, CancellationToken ct)
     {
         var command = new NpgsqlBatchCommand(ColumnsSql);
-        command.Parameters.Add(new() { Value = wrong.Relations.Select(relation => relation.Quoted).ToArray() });
+        command.Parameters.Add(new() { Value = wrong.Relations.Select(static relation => relation.Quoted).ToArray() });
         command.Parameters.Add(new() { Value = wrong.Column });
         command.Parameters.Add(new() { Value = MaxColumnsPerTable + 1 });
         command.Parameters.Add(new() { Value = MaxTables });

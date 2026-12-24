@@ -50,7 +50,7 @@ public sealed class StatementNamesTests
 
         Assert.NotNull(found);
         Assert.Equal(column, found.Column);
-        Assert.Equal(relations, string.Join('|', found.Relations.Select(relation => relation.Quoted)));
+        Assert.Equal(relations, string.Join('|', found.Relations.Select(static relation => relation.Quoted)));
     }
 
     [Theory]

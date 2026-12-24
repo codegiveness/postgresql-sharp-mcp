@@ -282,7 +282,7 @@ internal static partial class Release
         if (statement.RootElement.GetProperty("predicateType").GetString() != "https://slsa.dev/provenance/v1")
             throw new InvalidOperationException("Attestation bundle does not contain SLSA provenance.");
         IOrderedEnumerable<string> attested = statement.RootElement.GetProperty("subject").EnumerateArray()
-            .Select(subject => subject.GetProperty("name").GetString() + "  " + subject.GetProperty("digest").GetProperty("sha256").GetString())
+            .Select(static subject => subject.GetProperty("name").GetString() + "  " + subject.GetProperty("digest").GetProperty("sha256").GetString())
             .Order(StringComparer.Ordinal);
         var published = new List<string>(files.Length);
         foreach (string file in files)

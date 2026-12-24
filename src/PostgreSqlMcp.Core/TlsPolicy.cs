@@ -40,7 +40,7 @@ internal static class TlsPolicy
             int close = host.IndexOf(']', StringComparison.Ordinal);
             host = close > 0 ? host[1..close] : host;
         }
-        else if (host.Count(c => c == ':') == 1) host = host[..host.IndexOf(':', StringComparison.Ordinal)]; // host:port
+        else if (host.Count(static c => c == ':') == 1) host = host[..host.IndexOf(':', StringComparison.Ordinal)]; // host:port
         return host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
             || (IPAddress.TryParse(host, out IPAddress? address) && IPAddress.IsLoopback(address));
     }
