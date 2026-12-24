@@ -30,7 +30,7 @@ internal sealed record RequiredCheckPolicy(string App, IReadOnlyList<string> Com
         List<string> commit = Names(root, "commit");
         List<string> pullRequest = Names(root, "pullRequest");
         if (commit.Count == 0) throw new InvalidOperationException("The required-checks policy must require at least one commit check.");
-        IGrouping<string, string>? duplicate = commit.Concat(pullRequest).GroupBy(name => name, StringComparer.Ordinal).FirstOrDefault(group => group.Count() > 1);
+        IGrouping<string, string>? duplicate = commit.Concat(pullRequest).GroupBy(static name => name, StringComparer.Ordinal).FirstOrDefault(static group => group.Count() > 1);
         if (duplicate is not null) throw new InvalidOperationException($"The required-checks policy lists '{duplicate.Key}' more than once.");
         return new RequiredCheckPolicy(app, commit, pullRequest);
     }

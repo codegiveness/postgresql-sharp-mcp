@@ -25,5 +25,5 @@ public sealed class SqlTools(SqlExecutor executor, ToolReply reply)
         [Description(ParameterText.Values)] JsonElement[]? parameters = null,
         CancellationToken ct = default) =>
         reply.Run("execute_sql", database, async () => await executor.QueryAsync(database, sql, limit: limit, offset: offset, readOnly: read_only, ct: ct, target: target,
-            callerStatement: true, positional: SqlParameters.Normalize(parameters)).ConfigureAwait(false));
+            callerStatement: true, positional: SqlParameters.Normalize(parameters)));
 }

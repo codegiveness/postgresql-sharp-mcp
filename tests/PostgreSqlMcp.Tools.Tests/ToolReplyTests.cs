@@ -152,7 +152,7 @@ public sealed class ToolReplyTests
     [Fact]
     public async Task Run_wraps_a_successful_action()
     {
-        CallToolResult result = await Reply.Run(Tool, "app", () => Task.FromResult<object>(new { ok = true }));
+        CallToolResult result = await Reply.Run(Tool, "app", static () => Task.FromResult<object>(new { ok = true }));
 
         Assert.False(result.IsError);
         Assert.True(Json(result).GetProperty("ok").GetBoolean());
@@ -170,8 +170,8 @@ public sealed class ToolReplyTests
     [Fact]
     public async Task Cancellation_is_propagated_not_reported()
     {
-        await Assert.ThrowsAsync<OperationCanceledException>(() => Run(new OperationCanceledException()));
-        await Assert.ThrowsAsync<TaskCanceledException>(() => Run(new TaskCanceledException()));
+        await Assert.ThrowsAsync<OperationCanceledException>(static () => Run(new OperationCanceledException()));
+        await Assert.ThrowsAsync<TaskCanceledException>(static () => Run(new TaskCanceledException()));
     }
 
     public static TheoryData<Exception, string> Transport => new()

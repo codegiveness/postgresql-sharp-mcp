@@ -60,7 +60,7 @@ public sealed partial class SbomNormalizerTests
     {
         JsonElement bom = Parse(SbomNormalizer.Normalize(Bom(), BuildTime));
 
-        Assert.Equal(["bomFormat", "specVersion", "serialNumber", "version", "metadata", "components"], bom.EnumerateObject().Select(property => property.Name));
+        Assert.Equal(["bomFormat", "specVersion", "serialNumber", "version", "metadata", "components"], bom.EnumerateObject().Select(static property => property.Name));
         Assert.Equal("Npgsql", bom.GetProperty("components")[0].GetProperty("name").GetString());
         Assert.Equal("app", bom.GetProperty("metadata").GetProperty("component").GetProperty("name").GetString());
     }

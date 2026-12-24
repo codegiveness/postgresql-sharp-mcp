@@ -89,8 +89,8 @@ internal sealed class PostgresFixture : IAsyncDisposable
     {
         ProcessResult result = await SqlAsync("postgres", "SELECT count(*) FROM pg_stat_activity WHERE application_name='postgresql-sharp-mcp'"
             + (activeOnly ? " AND state='active'" : "") + ";");
-        string value = result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim())
-            .Single(line => int.TryParse(line, NumberStyles.None, CultureInfo.InvariantCulture, out _));
+        string value = result.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static line => line.Trim())
+            .Single(static line => int.TryParse(line, NumberStyles.None, CultureInfo.InvariantCulture, out _));
         return int.Parse(value, CultureInfo.InvariantCulture);
     }
 

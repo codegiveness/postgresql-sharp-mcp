@@ -181,7 +181,7 @@ internal static class Integration
             while (true)
             {
                 JsonNode page = await client.OkAsync("execute_sql", new { database = alias, sql = "SELECT g FROM generate_series(1,11) g ORDER BY g", limit = 3, offset });
-                seen.AddRange(page["rows"].Array().Select(row => row![0].Int()));
+                seen.AddRange(page["rows"].Array().Select(static row => row![0].Int()));
                 if (page["next_offset"] is null)
                 {
                     Check.That(!page["truncated"].Flag(), "Final row page reported truncation.");
@@ -281,7 +281,7 @@ internal static class Integration
             parameters = new object?[] { 1, "3", null, true }
         }))["rows"], new[] { new object[] { 2, true, true } }, "Context-typed parameters returned the wrong rows.");
         JsonNode paged = await client.OkAsync("execute_sql", new { database = "a", sql = "SELECT g FROM generate_series(1, $1::int) g ORDER BY g", parameters = new object[] { 5 }, limit = 2, offset = 2 });
-        Check.That(Check.Rows(paged).Select(row => row["g"]!.GetValue<int>()).SequenceEqual([3, 4]) && paged["next_offset"]!.GetValue<int>() == 4,
+        Check.That(Check.Rows(paged).Select(static row => row["g"]!.GetValue<int>()).SequenceEqual([3, 4]) && paged["next_offset"]!.GetValue<int>() == 4,
             "Parameterized pagination did not re-bind values for the next page.");
         Check.Equal((await client.OkAsync("execute_sql", new { database = "a", sql = "SELECT $1::jsonb->>'k' AS k", parameters = new object[] { "{\"k\":\"v\"}" } }))["rows"],
             ExpectedRows.JsonCastValue, "A JSON document passed as a string did not cast to jsonb.");
@@ -300,9 +300,9 @@ internal static class Integration
 
     private static async Task VerifyCatalogAsync(McpClient client)
     {
-        IEnumerable<string> schemas = Check.Rows(await client.OkAsync("list_schemas", new { database = "a", prefix = "app" })).Select(row => row["schema_name"].Text());
+        IEnumerable<string> schemas = Check.Rows(await client.OkAsync("list_schemas", new { database = "a", prefix = "app" })).Select(static row => row["schema_name"].Text());
         Check.That(schemas.SequenceEqual(["app"]), "Schema prefix filter returned incorrect schemas.");
-        var objects = Check.Rows(await client.OkAsync("list_objects", new { database = "a", schema = "public", type = "table", limit = 50 })).Select(row => row["name"].Text()).ToHashSet();
+        var objects = Check.Rows(await client.OkAsync("list_objects", new { database = "a", schema = "public", type = "table", limit = 50 })).Select(static row => row["name"].Text()).ToHashSet();
         Check.That(objects.Contains("orders") && !objects.Contains("secret"), "Catalog object privilege filtering failed.");
         Check.Equal((await client.OkAsync("list_objects", new { database = "a", schema = "public' OR 1=1 --" }))["rows"], Array.Empty<int[]>(), "Schema filter accepted SQL injection.");
         var allObjects = new List<Dictionary<string, JsonNode?>>();
@@ -316,11 +316,11 @@ internal static class Integration
             Check.That(next > offset, "Object pagination did not advance.");
             offset = next;
         }
-        Check.That(allObjects.Select(row => row["type"].Text()).ToHashSet().IsSupersetOf(["function", "procedure", "view", "sequence"]), "Paged object discovery lost an object type.");
+        Check.That(allObjects.Select(static row => row["type"].Text()).ToHashSet().IsSupersetOf(["function", "procedure", "view", "sequence"]), "Paged object discovery lost an object type.");
         JsonNode columns = await client.OkAsync("get_object_details", new { database = "a", schema = "public", name = "orders", section = "columns", limit = 2 });
-        Check.That(Check.Rows(columns["page"]!).Select(row => row["name"].Text()).SequenceEqual(["id", "customer"]), "First detail column page incorrect.");
+        Check.That(Check.Rows(columns["page"]!).Select(static row => row["name"].Text()).SequenceEqual(["id", "customer"]), "First detail column page incorrect.");
         JsonNode more = await client.OkAsync("get_object_details", new { database = "a", schema = "public", name = "orders", section = "columns", limit = 2, offset = columns["page"]!["next_offset"].Int() });
-        Check.That(Check.Rows(more["page"]!).Select(row => row["name"].Text()).SequenceEqual(["note"]), "Second detail column page incorrect.");
+        Check.That(Check.Rows(more["page"]!).Select(static row => row["name"].Text()).SequenceEqual(["note"]), "Second detail column page incorrect.");
         foreach (string section in new[] { "constraints", "indexes", "triggers", "definition" })
         {
             JsonNode detail = await client.OkAsync("get_object_details", new { database = "a", schema = "public", name = "orders", section, limit = 2 });
@@ -329,7 +329,7 @@ internal static class Integration
         await client.OkAsync("get_object_details", new { database = "a", schema = "app", name = "marker_view", section = "definition" });
         await client.OkAsync("get_object_details", new { database = "a", schema = "app", name = "counter", section = "definition" });
         await client.FailsAsync("get_object_details", new { database = "a", schema = "app", name = "lookup", section = "parameters" }, "ambiguous_object");
-        string identity = allObjects.Single(row => row["name"].Text() == "lookup" && row["identity_arguments"].Text().Contains("integer", StringComparison.Ordinal))["identity_arguments"].Text();
+        string identity = allObjects.Single(static row => row["name"].Text() == "lookup" && row["identity_arguments"].Text().Contains("integer", StringComparison.Ordinal))["identity_arguments"].Text();
         foreach (string section in new[] { "parameters", "definition" })
             await client.OkAsync("get_object_details", new { database = "a", schema = "app", name = "lookup", section, identity_arguments = identity });
         await client.OkAsync("get_object_details", new { database = "a", schema = "app", name = "noop", section = "parameters" });
@@ -346,22 +346,22 @@ internal static class Integration
             Check.That(result["database"].Text() == "a" && result["section"].Text() == section, "Health section returned incorrect identity.");
         }
         JsonNode indexes = await client.OkAsync("analyze_indexes", new { database = "a", schema = "public", table = "orders", limit = 3 });
-        Dictionary<string, JsonNode?>[] duplicates = [.. Check.Rows(indexes["result"]!).Where(row => row["index_name"].Text().StartsWith("orders_customer_duplicate", StringComparison.Ordinal))];
-        Check.That(duplicates.Length == 2 && duplicates.All(row => row["duplicate_count"].Int() == 1), "Structural duplicate index evidence incorrect.");
+        Dictionary<string, JsonNode?>[] duplicates = [.. Check.Rows(indexes["result"]!).Where(static row => row["index_name"].Text().StartsWith("orders_customer_duplicate", StringComparison.Ordinal))];
+        Check.That(duplicates.Length == 2 && duplicates.All(static row => row["duplicate_count"].Int() == 1), "Structural duplicate index evidence incorrect.");
         // Reset fixture-owned statistics and create timed probes: setup call counts do not prove ranking.
         await fixture.SqlAsync("tenant_a", "SELECT extensions.pg_stat_statements_reset(); SELECT pg_sleep(0.15) AS a_timed_workload_marker;");
         await fixture.SqlAsync("tenant_b", "SELECT pg_sleep(0.35) AS b_timed_workload_marker;");
         JsonNode workload = await client.OkAsync("get_top_queries", new { database = "a", order_by = "total_time", limit = 2 });
         Dictionary<string, JsonNode?>[] workloadRows = [.. Check.Rows(workload["result"]!)];
-        Check.That(workloadRows.Any(row => (row["query_text"]?.Text() ?? "").Contains("a_timed_workload_marker", StringComparison.Ordinal)), "Timed local workload probe absent from ranking.");
-        Check.That(workloadRows.All(row => !(row["query_text"]?.Text() ?? "").Contains("b_timed_workload_marker", StringComparison.Ordinal)), "Workload evidence crossed database boundaries.");
+        Check.That(workloadRows.Any(static row => (row["query_text"]?.Text() ?? "").Contains("a_timed_workload_marker", StringComparison.Ordinal)), "Timed local workload probe absent from ranking.");
+        Check.That(workloadRows.All(static row => !(row["query_text"]?.Text() ?? "").Contains("b_timed_workload_marker", StringComparison.Ordinal)), "Workload evidence crossed database boundaries.");
         // The fixture installs the server's default extension version: toplevel exists from PostgreSQL 14 (1.9) and is null before.
-        Check.That(workloadRows.All(row => row.ContainsKey("toplevel") && (row["toplevel"] is null) == (PostgresFixture.Major < 14)),
+        Check.That(workloadRows.All(static row => row.ContainsKey("toplevel") && (row["toplevel"] is null) == (PostgresFixture.Major < 14)),
             "toplevel availability did not follow the installed pg_stat_statements version.");
         foreach (string order in new[] { "mean_time", "calls", "rows", "reads" })
         {
             JsonNode ordered = await client.OkAsync("get_top_queries", new { database = "a", order_by = order, limit = 2 });
-            Check.That(ordered["order_by"].Text() == order && Check.Rows(ordered["result"]!).All(row => !(row["query_text"]?.Text() ?? "").Contains("b_timed_workload_marker", StringComparison.Ordinal)), "Workload ordering lost database scope.");
+            Check.That(ordered["order_by"].Text() == order && Check.Rows(ordered["result"]!).All(static row => !(row["query_text"]?.Text() ?? "").Contains("b_timed_workload_marker", StringComparison.Ordinal)), "Workload ordering lost database scope.");
         }
         await client.FailsAsync("get_top_queries", new { database = "a", order_by = "invalid" }, "invalid_order");
         await client.FailsAsync("get_top_queries", new { database = "b" }, "extension_missing");
@@ -555,19 +555,19 @@ internal static class Integration
     {
         Check.Equal((await client.OkAsync("execute_sql", new { database = "tenant_b", target = "primary", sql = "SELECT value FROM marker" }))["rows"],
             ExpectedRows.BOnly, "Explicit target failed to select another physical database.");
-        Check.That(Check.Rows((await client.OkAsync("list_databases", new { target = "primary" }))["databases"]!).Any(row => row["name"].Text() == "tenant_b"),
+        Check.That(Check.Rows((await client.OkAsync("list_databases", new { target = "primary" }))["databases"]!).Any(static row => row["name"].Text() == "tenant_b"),
             "Explicit discovery profile lost an accessible database.");
         Check.That(Check.Rows(await client.OkAsync("list_schemas", new { database = "tenant_b", target = "primary", prefix = "app" }))
-            .Select(row => row["schema_name"].Text()).SequenceEqual(["app"]), "Explicit profile schema discovery failed.");
+            .Select(static row => row["schema_name"].Text()).SequenceEqual(["app"]), "Explicit profile schema discovery failed.");
         Check.That(Check.Rows(await client.OkAsync("list_objects", new { database = "tenant_b", target = "primary", schema = "public", type = "table" }))
-            .Any(row => row["name"].Text() == "marker"), "Explicit profile object discovery failed.");
+            .Any(static row => row["name"].Text() == "marker"), "Explicit profile object discovery failed.");
         Check.That(Check.Rows((await client.OkAsync("get_object_details", new { database = "tenant_b", target = "primary", schema = "public", name = "marker", section = "columns" }))["page"]!)
             .Single()["name"].Text() == "value", "Explicit profile object details failed.");
         JsonNode plan = await client.OkAsync("explain_query", new { database = "tenant_b", target = "primary", sql = "SELECT value FROM marker", format = "json" });
         Check.That(plan["plan"]![0]!["Plan"]!["Relation Name"].Text() == "marker", "Explicit profile plan selected the wrong relation.");
         await client.FailsAsync("get_top_queries", new { database = "tenant_b", target = "primary" }, "extension_missing");
         JsonNode indexes = await client.OkAsync("analyze_indexes", new { database = "tenant_b", target = "primary", schema = "public", table = "orders" });
-        Check.That(Check.Rows(indexes["result"]!).Count(row => row["index_name"].Text().StartsWith("orders_customer_duplicate", StringComparison.Ordinal)) == 2,
+        Check.That(Check.Rows(indexes["result"]!).Count(static row => row["index_name"].Text().StartsWith("orders_customer_duplicate", StringComparison.Ordinal)) == 2,
             "Explicit profile index analysis lost database evidence.");
         JsonNode health = await client.OkAsync("analyze_db_health", new { database = "tenant_b", target = "primary", section = "summary" });
         Check.That(Check.Rows(health["result"]!).Single()["database_name"].Text() == "tenant_b", "Explicit profile health evidence crossed databases.");
@@ -587,12 +587,12 @@ internal static class Integration
         {
             JsonNode ranked = await client.OkAsync("get_top_queries", new { database = "stats_ext_v18", order_by = order, limit = 5 });
             Dictionary<string, JsonNode?>[] rows = [.. Check.Rows(ranked["result"]!)];
-            Check.That(rows.Length > 0 && rows.All(row => row.ContainsKey("toplevel") && row["toplevel"] is null),
+            Check.That(rows.Length > 0 && rows.All(static row => row.ContainsKey("toplevel") && row["toplevel"] is null),
                 "Extension 1.8 must return a consistently null toplevel column.");
             Check.That(ranked["notes"].Text().Contains("toplevel is null", StringComparison.Ordinal), "Missing toplevel was not explained.");
         }
         Check.That(Check.Rows((await client.OkAsync("get_top_queries", new { database = "stats_ext_v18", limit = 5 }))["result"]!)
-            .Any(row => (row["query_text"]?.Text() ?? "").Contains("stats_ext_v18_marker", StringComparison.Ordinal)), "Extension 1.8 ranking lost the workload probe.");
+            .Any(static row => (row["query_text"]?.Text() ?? "").Contains("stats_ext_v18_marker", StringComparison.Ordinal)), "Extension 1.8 ranking lost the workload probe.");
         JsonNode outdated = await client.FailsAsync("get_top_queries", new { database = "stats_ext_v17" }, "extension_outdated");
         string message = outdated["error"]!["message"].Text();
         Check.That(message.Contains("ALTER EXTENSION pg_stat_statements UPDATE", StringComparison.Ordinal) && message.Contains("1.7", StringComparison.Ordinal)
@@ -702,15 +702,15 @@ internal static class Integration
         ProcessResult preflight = await Processes.RunAsync(command.With("--validate"), validationEnvironment);
         Check.That(preflight.Output.Length == 0, "Validation contaminated protocol stdout.");
         Check.That(!preflight.Error.Contains("[warning]", StringComparison.Ordinal), "An unprivileged login over loopback produced a security warning.");
-        JsonNode[] reports = [.. preflight.Error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => JsonNode.Parse(line)!)];
-        Check.That(reports.Select(report => report["database"].Text()).ToHashSet().SetEquals(["a", "b"])
-            && reports.Select(report => report["rows"]![0]![0].Text()).ToHashSet().SetEquals(["tenant_a", "tenant_b"]), "Preflight did not validate both configured targets.");
+        JsonNode[] reports = [.. preflight.Error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(static line => JsonNode.Parse(line)!)];
+        Check.That(reports.Select(static report => report["database"].Text()).ToHashSet().SetEquals(["a", "b"])
+            && reports.Select(static report => report["rows"]![0]![0].Text()).ToHashSet().SetEquals(["tenant_a", "tenant_b"]), "Preflight did not validate both configured targets.");
         var baseEnvironment = new Dictionary<string, string>(environment);
         baseEnvironment.Remove("POSTGRES_TARGETS");
         baseEnvironment["POSTGRES_CONNECTION_STRING"] = connection[..^"Database=".Length];
         await using (McpClient client = await McpClient.StartAsync(command, baseEnvironment))
         {
-            Check.That(Check.Rows((await client.OkAsync("list_databases"))["databases"]!).Single(row => row["is_current"].Flag())["name"].Text() == "postgres",
+            Check.That(Check.Rows((await client.OkAsync("list_databases"))["databases"]!).Single(static row => row["is_current"].Flag())["name"].Text() == "postgres",
                 "Connection string without Database did not bootstrap postgres.");
             Check.Equal((await client.OkAsync("execute_sql", new { database = "tenant_a", sql = "SELECT value FROM marker" }))["rows"],
                 ExpectedRows.AOnly, "Default postgres bootstrap prevented physical selection.");

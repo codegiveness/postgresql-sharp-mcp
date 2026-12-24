@@ -226,7 +226,7 @@ public sealed class ServerOptionsTests
     [Fact]
     public void Lock_aliases_share_one_profile_so_many_databases_do_not_count_against_pool_math()
     {
-        string names = JsonSerializer.Serialize(Enumerable.Range(0, 40).Select(i => $"db{i}"));
+        string names = JsonSerializer.Serialize(Enumerable.Range(0, 40).Select(static i => $"db{i}"));
 
         ServerOptions options = Parse([], Connection, ("DATABASES", names), ("POOL_SIZE", "32"));
 
@@ -346,7 +346,7 @@ public sealed class ServerOptionsTests
     [Fact]
     public void Targets_json_accepts_up_to_32_profiles_and_rejects_33()
     {
-        static string Targets(int count) => JsonSerializer.Serialize(Enumerable.Range(0, count).ToDictionary(i => $"p{i}", _ => Conn));
+        static string Targets(int count) => JsonSerializer.Serialize(Enumerable.Range(0, count).ToDictionary(static i => $"p{i}", static _ => Conn));
 
         Assert.Equal(32, Parse([], ("TARGETS", Targets(32))).Targets.Count);
         Assert.Equal("Configure 1..32 connection profiles in targets JSON/file.", RejectedEnv(("TARGETS", Targets(33))));
@@ -355,7 +355,7 @@ public sealed class ServerOptionsTests
     [Fact]
     public void Pool_size_times_profile_count_may_not_exceed_256()
     {
-        static string Targets(int count) => JsonSerializer.Serialize(Enumerable.Range(0, count).ToDictionary(i => $"p{i}", _ => Conn));
+        static string Targets(int count) => JsonSerializer.Serialize(Enumerable.Range(0, count).ToDictionary(static i => $"p{i}", static _ => Conn));
         const string expected = "Connection profiles × POSTGRES_POOL_SIZE must not exceed 256.";
 
         Assert.NotNull(Parse([], ("TARGETS", Targets(8)), ("POOL_SIZE", "32")));

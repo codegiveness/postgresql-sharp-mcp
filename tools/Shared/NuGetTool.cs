@@ -8,7 +8,7 @@
 /// </summary>
 internal static class NuGetTool
 {
-    public static IEnumerable<string> Rids => NpmPlatform.All.Select(platform => platform.Rid);
+    public static IEnumerable<string> Rids => NpmPlatform.All.Select(static platform => platform.Rid);
 
     /// <summary>Package ids in publication order: every RID package first, the pointer last, so the pointer never names a missing package.</summary>
     public static IEnumerable<string> PackageIds(string packageId) => Rids.Select(rid => packageId + "." + rid).Append(packageId);

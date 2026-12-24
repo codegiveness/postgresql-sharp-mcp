@@ -35,7 +35,7 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
                   AND (@databases::text[] IS NULL OR datname::text = ANY(@databases::text[]))
                 ORDER BY datname COLLATE "C"
                 """, new Dictionary<string, object?> { ["databases"] = _registry.AllowedDatabaseNames },
-                limit, offset, ct: ct, target: profile).ConfigureAwait(false);
+                limit, offset, ct: ct, target: profile);
             return new
             {
                 target = profile,
@@ -70,7 +70,7 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
             {
                 ["prefix"] = prefix,
                 ["include_system"] = include_system
-            }, limit, offset, ct: ct, target: target).ConfigureAwait(false);
+            }, limit, offset, ct: ct, target: target);
         });
 
     [McpServerTool(Name = "list_objects", Title = "List objects", ReadOnly = true, Destructive = false, OpenWorld = false)]
@@ -94,7 +94,7 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
                 ["type"] = objectType,
                 ["search"] = search,
                 ["include_system"] = include_system
-            }, limit, offset, ct: ct, target: target).ConfigureAwait(false);
+            }, limit, offset, ct: ct, target: target);
         });
 
     [McpServerTool(Name = "get_object_details", Title = "Get object details", ReadOnly = true, Destructive = false, OpenWorld = false)]
@@ -128,7 +128,7 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
                     ["type"] = objectType,
                     ["identity_arguments"] = identity_arguments,
                     ["include_system"] = include_system
-                }, limit: 1, ct: token).ConfigureAwait(false);
+                }, limit: 1, ct: token);
                 if (lookup.Rows.Count == 0)
                     throw new ToolException("object_not_found", "Object not found, excluded as a system object, or not visible with the current role's privileges.");
                 if (lookup.ClippedCells.Count != 0)
@@ -139,9 +139,9 @@ public sealed class DatabaseTools(SqlExecutor executor, ServerOptions options, D
                 long objectId = Convert.ToInt64(row[0], CultureInfo.InvariantCulture);
                 string resolvedType = (string)row[1]!;
                 string sql = SelectDetailsSql(resolvedType, selectedSection);
-                QueryPage page = await session.QueryAsync(sql, new Dictionary<string, object?> { ["object_id"] = objectId }, limit, offset, ct: token).ConfigureAwait(false);
+                QueryPage page = await session.QueryAsync(sql, new Dictionary<string, object?> { ["object_id"] = objectId }, limit, offset, ct: token);
                 return new { database, schema, name, type = resolvedType, identity_arguments, section = selectedSection, page };
-            }, ct: ct, target: target).ConfigureAwait(false);
+            }, ct: ct, target: target);
         });
 
     private void ValidatePage(int? limit, int offset)

@@ -251,7 +251,6 @@ internal static class Packages
             ["DOTNET_ROOT"] = Path.Combine(stage, "missing-dotnet-root"),
             ["DOTNET_ROOT_X64"] = Path.Combine(stage, "missing-dotnet-root"),
             ["DOTNET_ROOT_ARM64"] = Path.Combine(stage, "missing-dotnet-root"),
-            ["DOTNET_MULTILEVEL_LOOKUP"] = "0",
             ["npm_config_script_shell"] = OperatingSystem.IsWindows()
                 ? Environment.GetEnvironmentVariable("ComSpec") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe")
                 : "/bin/sh"
@@ -300,14 +299,14 @@ internal static class Packages
         ProcessResult validation = await Processes.RunAsync(command.With("--validate"), configured, expected: 1, timeout: 600);
         Check.That(validation.Output.Length == 0, $"{name} unavailable endpoint validation contaminated stdout.");
         JsonNode[] reports = Reports(validation.Error);
-        Check.That(reports.Any(report => report["error"]?["code"]?.Text() is "connection_error" or "timeout"),
-            $"{name} did not diagnose the unavailable endpoint; observed codes: {string.Join(", ", reports.Select(report => report["error"]?["code"]?.Text() ?? "none"))}.");
+        Check.That(reports.Any(static report => report["error"]?["code"]?.Text() is "connection_error" or "timeout"),
+            $"{name} did not diagnose the unavailable endpoint; observed codes: {string.Join(", ", reports.Select(static report => report["error"]?["code"]?.Text() ?? "none"))}.");
         Check.Confidential(validation.Error, "disposable-package-secret");
     }
 
     // npm may also emit its own notices on stderr; structured server reports remain JSON lines.
     private static JsonNode[] Reports(string text) => [.. text.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-        .Where(line => line is ['{', ..]).Select(line => JsonNode.Parse(line)!)];
+        .Where(static line => line is ['{', ..]).Select(static line => JsonNode.Parse(line)!)];
 
     private static async Task VerifyMcpAsync(Command command, Dictionary<string, string> environment, string[] aliases, bool terminate = false, bool query = false, PostgresFixture? fixture = null)
     {
@@ -382,7 +381,7 @@ internal static class Packages
             Check.That(host is "127.0.0.1" or "localhost" or "::1", "Optional package database-query smoke is limited to explicit loopback disposable fixtures.");
         }
         Check.That(targets.AsObject().Count > 0, "Optional fixture targets cannot be empty.");
-        return [.. targets.AsObject().Select(target => target.Key)];
+        return [.. targets.AsObject().Select(static target => target.Key)];
     }
 
     private static void VerifyLocalSource(string config, string artifacts)

@@ -133,7 +133,7 @@ internal static class DatabaseLockChecks
     // A lock is an allow-list, not a set of profiles: more than 32 names and a large pool must not hit profile limits.
     private static async Task VerifyLargeLockAsync(Command command, Dictionary<string, string> connectionMode)
     {
-        string[] names = [.. Locked, .. Enumerable.Range(1, 40).Select(i => $"lock_absent_{i:D2}")];
+        string[] names = [.. Locked, .. Enumerable.Range(1, 40).Select(static i => $"lock_absent_{i:D2}")];
         var environment = new Dictionary<string, string>(connectionMode)
         {
             ["POSTGRES_DATABASES"] = JsonSerializer.Serialize(names),
@@ -166,7 +166,7 @@ internal static class DatabaseLockChecks
         {
             JsonNode listed = await client.OkAsync("list_databases", new { target });
             Check.That(ListedNames(listed).SequenceEqual(Locked), "Targets-mode list_databases exposed databases outside the lock.");
-            string current = Check.Rows(listed["databases"]!).Single(row => row["is_current"].Flag())["name"].Text();
+            string current = Check.Rows(listed["databases"]!).Single(static row => row["is_current"].Flag())["name"].Text();
             Check.That(current == "lock_a", "list_databases bootstrapped through a database outside the lock.");
         }
         Check.That(ListedNames(await client.OkAsync("list_databases")).SequenceEqual(Locked), "Default-profile discovery exposed databases outside the lock.");
@@ -182,8 +182,8 @@ internal static class DatabaseLockChecks
             Check.That(validation.Output.Length == 0, "Locked validation contaminated stdout.");
             Check.That(validation.Error.Contains("Database lock verified", StringComparison.Ordinal), "Validation did not run the PostgreSQL lock check.");
             JsonNode[] reports = [.. validation.Error.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-                .Where(line => line is ['{', ..]).Select(line => JsonNode.Parse(line)!)];
-            Check.That(reports.Length > 0 && reports.All(report => report["rows"]![0]![0].Text() is "lock_a" or "lock_b"),
+                .Where(static line => line is ['{', ..]).Select(static line => JsonNode.Parse(line)!)];
+            Check.That(reports.Length > 0 && reports.All(static report => report["rows"]![0]![0].Text() is "lock_a" or "lock_b"),
                 "Validation connected through a database outside the lock.");
             Check.Confidential(validation.Error, Password);
         }
@@ -332,7 +332,7 @@ internal static class DatabaseLockChecks
         }
     }
 
-    private static string[] ListedNames(JsonNode listed) => [.. Check.Rows(listed["databases"]!).Select(row => row["name"].Text())];
+    private static string[] ListedNames(JsonNode listed) => [.. Check.Rows(listed["databases"]!).Select(static row => row["name"].Text())];
 
     // pg_stat_database.sessions exists from PostgreSQL 14. PostgreSQL 13 has no session counter, so committed plus rolled-back
     // transactions stand in: any session the server used to check or query the database would have run at least one.

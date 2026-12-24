@@ -119,7 +119,7 @@ public sealed class SqlParametersTests
         SqlParameters.Bind(command.Parameters, ["1", null, "x'; DROP TABLE t; --"]);
 
         Assert.Equal(3, command.Parameters.Count);
-        Assert.All(command.Parameters.Cast<NpgsqlParameter>(), parameter =>
+        Assert.All(command.Parameters.Cast<NpgsqlParameter>(), static parameter =>
         {
             Assert.Equal(NpgsqlDbType.Unknown, parameter.NpgsqlDbType);
             Assert.Equal(string.Empty, parameter.ParameterName);

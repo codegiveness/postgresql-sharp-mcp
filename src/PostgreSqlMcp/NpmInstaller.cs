@@ -37,7 +37,7 @@ internal static class NpmInstaller
             throw new PlatformNotSupportedException("Only x64 and arm64 are supported.");
         string platform = OperatingSystem.IsWindows() ? "win" :
             OperatingSystem.IsMacOS() ? "osx" :
-            OperatingSystem.IsLinux() && !RuntimeInformation.RuntimeIdentifier.StartsWith("linux-musl", StringComparison.Ordinal) ? "linux" :
+            OperatingSystem.IsLinux() ? "linux" :
             throw new PlatformNotSupportedException("Supported platforms are Windows x64, glibc Linux x64/arm64, and macOS x64/arm64.");
         // The main package's postinstall runs this from the matching platform package's bin link, with the main
         // package as working directory. The payload (this executable's directory) is that platform package's runtime.

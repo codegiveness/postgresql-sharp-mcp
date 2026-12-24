@@ -134,8 +134,8 @@ internal static class Processes
 {
     public static Dictionary<string, string> CleanEnvironment() => Environment.GetEnvironmentVariables()
         .Cast<System.Collections.DictionaryEntry>()
-        .Where(entry => !((string)entry.Key).StartsWith("POSTGRES_", StringComparison.OrdinalIgnoreCase))
-        .ToDictionary(entry => (string)entry.Key, entry => (string)entry.Value!, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        .Where(static entry => !((string)entry.Key).StartsWith("POSTGRES_", StringComparison.OrdinalIgnoreCase))
+        .ToDictionary(static entry => (string)entry.Key, static entry => (string)entry.Value!, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
     private static ProcessSpec Spec(Command command, IReadOnlyDictionary<string, string>? environment, string? directory, TimeSpan timeout) =>
         new(command.File, command.Arguments)
@@ -145,7 +145,7 @@ internal static class Processes
             Output = OutputPolicy.Capture,
             RedirectInput = true,
             WorkingDirectory = directory ?? command.WorkingDirectory,
-            Environment = environment?.ToDictionary(pair => pair.Key, pair => (string?)pair.Value),
+            Environment = environment?.ToDictionary(static pair => pair.Key, static pair => (string?)pair.Value),
             ClearEnvironment = environment is not null
         };
 

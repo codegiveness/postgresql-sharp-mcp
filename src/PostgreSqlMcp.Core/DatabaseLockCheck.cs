@@ -88,12 +88,12 @@ public static class DatabaseLockCheck
             string discovery = registry.GetDiscoveryDatabase(target);
             try
             {
-                foreach (string finding in await ReadTextAsync(executor, discovery, target, RoleSql, parameters, ct).ConfigureAwait(false))
+                foreach (string finding in await ReadTextAsync(executor, discovery, target, RoleSql, parameters, ct))
                     findings.Add($"target {target}: {finding}");
-                foreach (string database in await ReadTextAsync(executor, discovery, target, ReachableSql, parameters, ct).ConfigureAwait(false))
+                foreach (string database in await ReadTextAsync(executor, discovery, target, ReachableSql, parameters, ct))
                 {
                     if (!checkedDatabases.Add((login, database))) continue;
-                    foreach (string finding in await ReadTextAsync(executor, database, target, PerDatabaseSql, null, ct).ConfigureAwait(false))
+                    foreach (string finding in await ReadTextAsync(executor, database, target, PerDatabaseSql, null, ct))
                         findings.Add($"target {target}, database {database}: {finding}");
                 }
             }
@@ -113,10 +113,10 @@ public static class DatabaseLockCheck
             var command = new NpgsqlBatchCommand(sql);
             if (parameters is not null)
                 foreach ((string name, object? value) in parameters) command.Parameters.AddWithValue(name, value ?? DBNull.Value);
-            await using SessionReader result = await session.ExecuteReaderAsync([command], System.Data.CommandBehavior.Default, token).ConfigureAwait(false);
+            await using SessionReader result = await session.ExecuteReaderAsync([command], System.Data.CommandBehavior.Default, token);
             NpgsqlDataReader reader = result.Reader;
             var values = new List<string>();
-            while (await reader.ReadAsync(token).ConfigureAwait(false)) values.Add(reader.GetString(0));
+            while (await reader.ReadAsync(token)) values.Add(reader.GetString(0));
             return values;
         }, ct: ct, target: target);
 }

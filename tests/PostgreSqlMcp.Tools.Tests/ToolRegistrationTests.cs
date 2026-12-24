@@ -38,9 +38,9 @@ public sealed class ToolRegistrationTests
     {
         var services = new ServiceCollection();
         services.AddPostgreSqlTools(options);
-        return services.Where(descriptor => descriptor.ServiceType == typeof(McpServerTool))
-            .Select(descriptor => ((McpServerTool)descriptor.ImplementationFactory!(new NoServices())).ProtocolTool)
-            .ToDictionary(tool => tool.Name, StringComparer.Ordinal);
+        return services.Where(static descriptor => descriptor.ServiceType == typeof(McpServerTool))
+            .Select(static descriptor => ((McpServerTool)descriptor.ImplementationFactory!(new NoServices())).ProtocolTool)
+            .ToDictionary(static tool => tool.Name, StringComparer.Ordinal);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class ToolRegistrationTests
         var services = new ServiceCollection();
         services.AddPostgreSqlTools(Options());
 
-        Assert.Equal(9, services.Count(descriptor => descriptor.ServiceType == typeof(McpServerTool)));
+        Assert.Equal(9, services.Count(static descriptor => descriptor.ServiceType == typeof(McpServerTool)));
         string[] expected = [.. ReadOnlyTools, "execute_sql"];
         Assert.Equal(expected.Order(StringComparer.Ordinal), Describe(Options()).Keys.Order(StringComparer.Ordinal));
     }
@@ -139,14 +139,14 @@ public sealed class ToolRegistrationTests
         Dictionary<string, Tool> plain = Describe(Options());
         Dictionary<string, Tool> locked = Describe(Options(unrestricted: false, lockedTo: ["app"], strict: true));
 
-        foreach (string name in ReadOnlyTools.Where(name => name != "list_databases"))
+        foreach (string name in ReadOnlyTools.Where(static name => name != "list_databases"))
             Assert.Equal(plain[name].Description, locked[name].Description);
     }
 
     private static string[] Required(Tool tool) =>
-        tool.InputSchema.TryGetProperty("required", out JsonElement required) ? [.. required.EnumerateArray().Select(item => item.GetString()!)] : [];
+        tool.InputSchema.TryGetProperty("required", out JsonElement required) ? [.. required.EnumerateArray().Select(static item => item.GetString()!)] : [];
 
-    private static string[] Parameters(Tool tool) => [.. tool.InputSchema.GetProperty("properties").EnumerateObject().Select(property => property.Name)];
+    private static string[] Parameters(Tool tool) => [.. tool.InputSchema.GetProperty("properties").EnumerateObject().Select(static property => property.Name)];
 
     [Fact]
     public void Execute_sql_takes_database_and_sql_and_the_documented_options()

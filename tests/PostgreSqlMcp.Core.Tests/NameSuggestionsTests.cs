@@ -20,14 +20,14 @@ public sealed class NameSuggestionsTests
         Assert.True(over.Tables[0].Truncated);
         Assert.True(over.Truncated);
 
-        static List<string> Columns(int count) => [.. Enumerable.Range(0, count).Select(i => $"c{i}")];
+        static List<string> Columns(int count) => [.. Enumerable.Range(0, count).Select(static i => $"c{i}")];
     }
 
     [Fact]
     public void Long_names_are_bounded_by_bytes_and_every_table_keeps_a_share()
     {
         // Each character is escaped to six bytes in the reply.
-        List<string> wide = [.. Enumerable.Range(0, 100).Select(_ => new string('"', 63))];
+        List<string> wide = [.. Enumerable.Range(0, 100).Select(static _ => new string('"', 63))];
 
         AvailableColumns bounded = NameSuggestions.Bound([("s", "wide", wide), ("s", "small", ["id"])], false)!;
 
@@ -43,7 +43,7 @@ public sealed class NameSuggestionsTests
         SimilarRelations found = NameSuggestions.Rank(new(null, "featur"),
             [Public("invoice"), Public("project_featur"), Public("features"), Public("feature"), new("app", "Featur")], false)!;
 
-        Assert.Equal(["app.Featur", "public.feature", "public.features", "public.project_featur"], found.Relations.Select(item => $"{item.Schema}.{item.Name}"));
+        Assert.Equal(["app.Featur", "public.feature", "public.features", "public.project_featur"], found.Relations.Select(static item => $"{item.Schema}.{item.Name}"));
         Assert.False(found.Truncated);
     }
 
@@ -57,7 +57,7 @@ public sealed class NameSuggestionsTests
     [Fact]
     public void Similar_relations_beyond_the_maximum_are_cut_and_reported()
     {
-        SimilarRelations found = NameSuggestions.Rank(new(null, "item"), Enumerable.Range(0, 11).Select(i => Public($"item_{i}")), false)!;
+        SimilarRelations found = NameSuggestions.Rank(new(null, "item"), Enumerable.Range(0, 11).Select(static i => Public($"item_{i}")), false)!;
 
         Assert.Equal(NameSuggestions.MaxRelations, found.Relations.Count);
         Assert.True(found.Truncated);

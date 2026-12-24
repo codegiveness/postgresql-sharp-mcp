@@ -57,7 +57,7 @@ internal static class Coverage
             "--exclude-assemblies-without-sources", "None",
             // The only exclusion: compiler/source-generator output under obj (the [GeneratedRegex] implementations), which nobody writes or reviews.
             "--exclude-by-file", "**/obj/**",
-            "--include", .. Assemblies.Select(name => $"[{name}]*")
+            "--include", .. Assemblies.Select(static name => $"[{name}]*")
         ];
         if (threshold is not null) arguments = [.. arguments, "--threshold", threshold, "--threshold-type", "line", "--threshold-stat", "total"];
         ProcessResult result = await Run(new("dotnet", arguments), root, TimeSpan.FromMinutes(45), expected: null);

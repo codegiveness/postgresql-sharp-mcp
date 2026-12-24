@@ -29,6 +29,10 @@ csharp_using_directive_placement = outside_namespace:warning
 csharp_style_namespace_declarations = file_scoped:warning
 # Explicit accessibility on every non-interface member.
 dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+# Lambdas and anonymous methods that capture nothing are static, so an accidental capture is a compile error.
+# Only editors report a missing `static` (IDE0320): with .NET SDK 11.0.101 neither the build nor `dotnet format` does, whatever the severity.
+csharp_prefer_static_anonymous_function = true:warning
+dotnet_diagnostic.IDE0320.severity = warning
 
 # --- Rules that do not fit this codebase (severity none, with the reason) ---
 # The application ships no public API documentation, so missing XML comments are not a defect. GenerateDocumentationFile is only on so that IDE0005 runs in the build.
@@ -43,7 +47,7 @@ dotnet_diagnostic.CA1062.severity = none
 dotnet_diagnostic.CA1032.severity = none
 # The canonical form here is lower case (PostgreSQL object kinds, tool argument values, hex digests); the rule targets case-insensitive comparison, which this code does not do with these calls.
 dotnet_diagnostic.CA1308.severity = none
-# For constructor arguments (comparers, builders) the fix is the C# 15 `[with(...)]` collection-expression syntax, which is less readable than `new(StringComparer.Ordinal)` and has not been verified with the CodeQL C# extractor; plain empty collections and `.ToArray()` stay covered by IDE0300/IDE0305.
+# For constructor arguments (comparers, builders) the fix is the C# 15 `[with(...)]` collection-expression syntax, which is less readable than `new(StringComparer.Ordinal)` and has not been verified with the CodeQL C# extractor. Arrays, `Empty<T>()` calls and `.ToArray()`/`.ToList()` chains stay covered by IDE0300-IDE0305; an empty `new()` collection is not reported while this rule is off.
 dotnet_diagnostic.IDE0028.severity = none
 # Whether an ignored return value (Remove, CreateDirectory, awaited verifier helpers, collection mutators) matters is not decidable by a style rule; discarding every one adds noise.
 dotnet_diagnostic.IDE0058.severity = none

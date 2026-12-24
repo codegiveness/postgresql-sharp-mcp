@@ -176,7 +176,7 @@ public sealed partial class SarifGateTests
 
         (_, string output) = Rejected(Report(Run([], rules: [rule])), Report(Run([Result(rule: hostile, fingerprint: "f")], rules: [rule])));
 
-        string line = Assert.Single(output.ReplaceLineEndings("\n").Split('\n'), text => text.StartsWith("SARIF new high finding:", StringComparison.Ordinal));
+        string line = Assert.Single(output.ReplaceLineEndings("\n").Split('\n'), static text => text.StartsWith("SARIF new high finding:", StringComparison.Ordinal));
         Assert.Contains("evil\\u000a::error::injected", line, StringComparison.Ordinal);
         Assert.Contains("...", line, StringComparison.Ordinal);
         Assert.DoesNotContain(new string('x', 241), line, StringComparison.Ordinal);

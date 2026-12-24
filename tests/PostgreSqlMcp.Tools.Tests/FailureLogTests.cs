@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: 2026 codegiveness
 // SPDX-License-Identifier: MIT
 
-using System.Net;
-using System.Net.Sockets;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -85,11 +83,8 @@ public sealed class FailureLogTests
     [InlineData("analyze_indexes", """{"database":"app"}""")]
     public async Task An_unreachable_server_logs_the_tool_but_no_connection_detail(string tool, string arguments)
     {
-        // A bound socket that does not listen keeps the port reserved and refuses every connection.
-        using var closed = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-        closed.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-        string server = $"Host=127.0.0.1;Port={((IPEndPoint)closed.LocalEndPoint!).Port}";
-        await using ToolCallHost host = await ToolCallHost.StartAsync(ToolCallHost.Options(null, server));
+        // Nothing listens on port 1, so it refuses connections. A socket bound without listening does not: macOS lets them time out.
+        await using ToolCallHost host = await ToolCallHost.StartAsync(ToolCallHost.Options(null, "Host=127.0.0.1;Port=1"));
 
         JsonElement reply = await host.FailAsync(tool, arguments);
 

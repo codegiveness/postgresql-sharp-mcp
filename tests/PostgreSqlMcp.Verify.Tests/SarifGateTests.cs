@@ -54,16 +54,16 @@ public sealed partial class SarifGateTests : IDisposable
                 {
                     ["name"] = "SyntheticScanner",
                     ["semanticVersion"] = version,
-                    ["rules"] = new JsonArray((rules ?? [new JsonObject { ["id"] = "R1" }, new JsonObject { ["id"] = "R2" }]).Select(rule => rule.DeepClone()).ToArray())
+                    ["rules"] = new JsonArray((rules ?? [new JsonObject { ["id"] = "R1" }, new JsonObject { ["id"] = "R2" }]).Select(static rule => rule.DeepClone()).ToArray())
                 }
             },
             ["invocations"] = new JsonArray(invocation),
-            ["results"] = new JsonArray(results.Select(result => result.DeepClone()).ToArray())
+            ["results"] = new JsonArray(results.Select(static result => result.DeepClone()).ToArray())
         };
     }
 
     private static string Report(params JsonObject[] runs) =>
-        new JsonObject { ["version"] = "2.1.0", ["runs"] = new JsonArray(runs.Select(run => (JsonNode)run).ToArray()) }.ToJsonString();
+        new JsonObject { ["version"] = "2.1.0", ["runs"] = new JsonArray(runs.Select(static run => (JsonNode)run).ToArray()) }.ToJsonString();
 
     private static void Write(string directory, string name, string content)
     {

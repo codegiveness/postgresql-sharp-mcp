@@ -160,6 +160,6 @@ public sealed class RequiredChecksTests
     }
 
     [Fact]
-    public async Task A_check_that_is_missing_fails() => await Assert.ThrowsAnyAsync<InvalidOperationException>(() =>
+    public async Task A_check_that_is_missing_fails() => await Assert.ThrowsAnyAsync<InvalidOperationException>(static () =>
         RequiredChecks.RequireAsync("test", App, ["build"], static () => Task.FromResult<IReadOnlyList<CheckRun>>([]), TimeSpan.Zero, Tick));
 }

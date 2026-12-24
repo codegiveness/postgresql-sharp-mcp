@@ -43,7 +43,7 @@ internal static partial class EndpointAllowlist
 
     /// <summary>One exact host per line; <c>#</c> starts a comment.</summary>
     internal static HashSet<string> Parse(IEnumerable<string> lines) =>
-        lines.Select(line => line.Split('#')[0].Trim()).Where(host => host.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        lines.Select(static line => line.Split('#')[0].Trim()).Where(static host => host.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     internal static IEnumerable<string> Unlisted(string file, string line, IReadOnlySet<string> allowed)
     {
