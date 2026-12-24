@@ -81,12 +81,12 @@ public static class SecurityWarnings
                 List<string> found = await executor.WithSessionAsync(registry.GetDiscoveryDatabase(target), static async (session, token) =>
                 {
                     await using SessionReader result = await session.ExecuteReaderAsync([new NpgsqlBatchCommand(RoleSql)],
-                        System.Data.CommandBehavior.Default, token).ConfigureAwait(false);
+                        System.Data.CommandBehavior.Default, token);
                     NpgsqlDataReader reader = result.Reader;
                     var values = new List<string>();
-                    while (await reader.ReadAsync(token).ConfigureAwait(false)) values.Add(reader.GetString(0));
+                    while (await reader.ReadAsync(token)) values.Add(reader.GetString(0));
                     return values;
-                }, ct: ct, target: target).ConfigureAwait(false);
+                }, ct: ct, target: target);
                 foreach (string warning in found)
                     warnings.Add($"target {target}: {warning}. READ ONLY transactions and restricted mode do not stop its privileged functions or side effects; use a least-privileged role.");
             }

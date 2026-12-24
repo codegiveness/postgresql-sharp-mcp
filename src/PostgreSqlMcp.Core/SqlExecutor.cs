@@ -31,10 +31,10 @@ public sealed class SqlExecutor(ServerOptions options, DatabaseRegistry registry
         DatabaseRegistry.SourceEntry? source = null;
         try
         {
-            await _calls.WaitAsync(token).ConfigureAwait(false); entered = true;
-            source = await registry.AcquireAsync(selection, token).ConfigureAwait(false);
-            await using NpgsqlConnection connection = await OpenAsync(source, profile, selection.ConnectionString, token).ConfigureAwait(false);
-            await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(token).ConfigureAwait(false);
+            await _calls.WaitAsync(token); entered = true;
+            source = await registry.AcquireAsync(selection, token);
+            await using NpgsqlConnection connection = await OpenAsync(source, profile, selection.ConnectionString, token);
+            await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(token);
             // Control statements are fixed server text. User SQL cannot end this transaction. The session sends them
             // in the same batch as its first statement, so setup costs no extra network round trip.
             var session = new SqlSession(database, connection, transaction, options, readOnly,
@@ -45,14 +45,14 @@ public sealed class SqlExecutor(ServerOptions options, DatabaseRegistry registry
                 $"SET LOCAL lock_timeout='{options.QueryTimeout * 1000}ms'"
             ]);
             T result;
-            try { result = await action(session, token).ConfigureAwait(false); }
+            try { result = await action(session, token); }
             catch (PostgresException ex) when (ToolReply.WrongNamePosition(ex) is not null)
             {
-                await AddNameSuggestionsAsync(ex, database, connection, transaction, token).ConfigureAwait(false);
+                await AddNameSuggestionsAsync(ex, database, connection, transaction, token);
                 throw;
             }
-            if (readOnly) await transaction.RollbackAsync(token).ConfigureAwait(false);
-            else await transaction.CommitAsync(token).ConfigureAwait(false);
+            if (readOnly) await transaction.RollbackAsync(token);
+            else await transaction.CommitAsync(token);
             return result;
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -61,7 +61,7 @@ public sealed class SqlExecutor(ServerOptions options, DatabaseRegistry registry
         {
             try
             {
-                if (source is not null) await registry.ReleaseAsync(source).ConfigureAwait(false);
+                if (source is not null) await registry.ReleaseAsync(source);
             }
             finally { if (entered) _calls.Release(); }
         }
@@ -79,15 +79,15 @@ public sealed class SqlExecutor(ServerOptions options, DatabaseRegistry registry
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
             deadline.CancelAfter(NameSuggestions.ClientTimeoutMilliseconds);
             CancellationToken token = deadline.Token;
-            await failed.RollbackAsync(token).ConfigureAwait(false);
-            await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(token).ConfigureAwait(false);
+            await failed.RollbackAsync(token);
+            await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(token);
             var session = new SqlSession(database, connection, transaction, options, readOnly: true,
             [
                 "SET TRANSACTION READ ONLY",
                 $"SET LOCAL statement_timeout='{NameSuggestions.ServerTimeoutMilliseconds}ms'",
                 $"SET LOCAL lock_timeout='{NameSuggestions.ServerTimeoutMilliseconds}ms'"
             ]);
-            await ToolReply.AddNameSuggestionsAsync(failure, session, token).ConfigureAwait(false);
+            await ToolReply.AddNameSuggestionsAsync(failure, session, token);
         }
 #pragma warning disable CA1031 // The original error is always the better answer.
         catch (Exception) { }
@@ -98,10 +98,10 @@ public sealed class SqlExecutor(ServerOptions options, DatabaseRegistry registry
     {
         try
         {
-            try { return await source.Source.OpenConnectionAsync(token).ConfigureAwait(false); }
-            catch (Exception ex) when (IsTransientOpenFailure(ex)) { await Task.Delay(OpenRetryDelayMilliseconds, token).ConfigureAwait(false); }
+            try { return await source.Source.OpenConnectionAsync(token); }
+            catch (Exception ex) when (IsTransientOpenFailure(ex)) { await Task.Delay(OpenRetryDelayMilliseconds, token); }
             // Only opening is retried: once a statement was sent, it may have been committed even if its connection failed.
-            return await source.Source.OpenConnectionAsync(token).ConfigureAwait(false);
+            return await source.Source.OpenConnectionAsync(token);
         }
         catch (NpgsqlException ex) when (TlsPolicy.Explain(ex, profile, connectionString) is { } tls) { throw tls; }
     }
@@ -159,7 +159,7 @@ public sealed class SqlSession
         foreach (NpgsqlBatchCommand command in commands) batch.BatchCommands.Add(command);
         try
         {
-            NpgsqlDataReader reader = await batch.ExecuteReaderAsync(behavior, ct).ConfigureAwait(false);
+            NpgsqlDataReader reader = await batch.ExecuteReaderAsync(behavior, ct);
             pendingSetup = null;
             return new SessionReader(batch, reader);
         }
@@ -168,12 +168,12 @@ public sealed class SqlSession
             // The server processed the batch: either the setup ran or the transaction is aborted. Otherwise
             // (cancelled before sending, I/O failure) the setup stays pending for any later statement.
             pendingSetup = null;
-            await batch.DisposeAsync().ConfigureAwait(false);
+            await batch.DisposeAsync();
             throw;
         }
         catch
         {
-            await batch.DisposeAsync().ConfigureAwait(false);
+            await batch.DisposeAsync();
             throw;
         }
     }
@@ -181,7 +181,7 @@ public sealed class SqlSession
     /// <summary>Runs one fixed control statement and discards its result.</summary>
     public async Task ExecuteAsync(string sql, CancellationToken ct, int? timeout = null)
     {
-        await using SessionReader result = await ExecuteReaderAsync([new NpgsqlBatchCommand(sql)], CommandBehavior.Default, ct, timeout).ConfigureAwait(false);
+        await using SessionReader result = await ExecuteReaderAsync([new NpgsqlBatchCommand(sql)], CommandBehavior.Default, ct, timeout);
     }
 
     /// <summary>Marks this session's pooled connections for disposal instead of reuse.</summary>
@@ -208,7 +208,7 @@ public sealed class SqlSession
             prefixLength = PagePrefix.Length;
             sql = $"{PagePrefix}{sql}\n) AS mcp_page LIMIT {rowLimit + 1} OFFSET {offset}";
         }
-        try { return await ReadAsync(sql, parameters, positional, rowLimit, offset, serverPage, ct).ConfigureAwait(false); }
+        try { return await ReadAsync(sql, parameters, positional, rowLimit, offset, serverPage, ct); }
         catch (PostgresException ex) when (callerStatement && ToolReply.MarkStatementPosition(ex, prefixLength, statement)) { throw; }
     }
 
@@ -222,7 +222,7 @@ public sealed class SqlSession
             foreach ((string name, object? value) in parameters) command.Parameters.AddWithValue(name, value ?? DBNull.Value);
         else if (positional is not null)
             SqlParameters.Bind(command.Parameters, positional);
-        await using SessionReader result = await ExecuteReaderAsync([command], CommandBehavior.SequentialAccess, ct).ConfigureAwait(false);
+        await using SessionReader result = await ExecuteReaderAsync([command], CommandBehavior.SequentialAccess, ct);
         NpgsqlDataReader reader = result.Reader;
         if (reader.FieldCount > 128) throw new ToolException("result_too_wide", "Select at most 128 columns.");
         var columns = new ColumnInfo[reader.FieldCount];
@@ -238,32 +238,32 @@ public sealed class SqlSession
         var rowBuffer = new ArrayBufferWriter<byte>();
         using var rowWriter = new Utf8JsonWriter(rowBuffer);
         ToolReply.Write(rowWriter, columns);
-        await rowWriter.FlushAsync(ct).ConfigureAwait(false);
+        await rowWriter.FlushAsync(ct);
         int budget = options.MaxResultBytes - 2048 - rowBuffer.WrittenCount;
         if (budget < 256) throw new ToolException("result_too_wide", "Column metadata exceeds the result budget; select fewer columns.");
         var rows = new List<object?[]>(Math.Min(rowLimit, 128));
         var clips = new List<CellClip>();
         int skipped = serverPage ? offset : 0;
-        while (skipped < offset && await reader.ReadAsync(ct).ConfigureAwait(false)) skipped++;
+        while (skipped < offset && await reader.ReadAsync(ct)) skipped++;
         bool truncated = false; string? reason = null;
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        while (await reader.ReadAsync(ct))
         {
             if (rows.Count == rowLimit) { truncated = true; reason = "row_limit"; break; }
             object?[] row = new object?[columns.Length];
             List<CellClip>? rowClips = null;
             for (int col = 0; col < row.Length; col++)
             {
-                if (await reader.IsDBNullAsync(col, ct).ConfigureAwait(false)) continue;
+                if (await reader.IsDBNullAsync(col, ct)) continue;
                 bool clipped = false;
                 Type fieldType = reader.GetFieldType(col);
                 if (fieldType == typeof(string))
                 {
-                    using TextReader text = await reader.GetTextReaderAsync(col, ct).ConfigureAwait(false);
+                    using TextReader text = await reader.GetTextReaderAsync(col, ct);
                     int cap = Math.Min(options.MaxCellChars, Math.Max(1, budget / 6));
                     char[] buffer = ArrayPool<char>.Shared.Rent(cap + 1);
                     try
                     {
-                        int count = await text.ReadBlockAsync(buffer.AsMemory(0, cap + 1), ct).ConfigureAwait(false);
+                        int count = await text.ReadBlockAsync(buffer.AsMemory(0, cap + 1), ct);
                         clipped = count > cap;
                         int length = Math.Min(count, cap);
                         if (clipped && length > 0 && char.IsHighSurrogate(buffer[length - 1])) length--;
@@ -273,13 +273,13 @@ public sealed class SqlSession
                 }
                 else if (fieldType == typeof(byte[]))
                 {
-                    using Stream stream = await reader.GetStreamAsync(col, ct).ConfigureAwait(false);
+                    using Stream stream = await reader.GetStreamAsync(col, ct);
                     int cap = Math.Min(options.MaxCellChars * 3 / 4, Math.Max(1, budget / 8));
                     byte[] buffer = ArrayPool<byte>.Shared.Rent(cap + 1);
                     try
                     {
                         int count = await stream.ReadAtLeastAsync(buffer.AsMemory(0, cap + 1), cap + 1,
-                            throwOnEndOfStream: false, cancellationToken: ct).ConfigureAwait(false);
+                            throwOnEndOfStream: false, cancellationToken: ct);
                         clipped = count > cap; row[col] = Convert.ToBase64String(buffer, 0, Math.Min(count, cap));
                     }
                     finally { ArrayPool<byte>.Shared.Return(buffer); }
@@ -302,7 +302,7 @@ public sealed class SqlSession
             rowBuffer.Clear();
             rowWriter.Reset(rowBuffer);
             ToolReply.Write(rowWriter, row);
-            await rowWriter.FlushAsync(ct).ConfigureAwait(false);
+            await rowWriter.FlushAsync(ct);
             int bytes = rowBuffer.WrittenCount + 1 + ((rowClips?.Count ?? 0) * 32);
             if (bytes > budget)
             {
@@ -333,7 +333,7 @@ public sealed class SessionReader : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        try { await Reader.DisposeAsync().ConfigureAwait(false); }
-        finally { await batch.DisposeAsync().ConfigureAwait(false); }
+        try { await Reader.DisposeAsync(); }
+        finally { await batch.DisposeAsync(); }
     }
 }

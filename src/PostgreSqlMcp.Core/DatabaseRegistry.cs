@@ -121,7 +121,7 @@ public sealed class DatabaseRegistry : IAsyncDisposable
         while (true)
         {
             Task changed;
-            await _gate.WaitAsync(ct).ConfigureAwait(false);
+            await _gate.WaitAsync(ct);
             try
             {
                 ObjectDisposedException.ThrowIf(_disposed, this);
@@ -140,7 +140,7 @@ public sealed class DatabaseRegistry : IAsyncDisposable
                     if (victim is not null)
                     {
                         // Keep the slot reserved until the old pool has actually closed.
-                        await victim.Source.DisposeAsync().ConfigureAwait(false);
+                        await victim.Source.DisposeAsync();
                         _sources.Remove(victim.Selection);
                     }
                 }
@@ -155,13 +155,13 @@ public sealed class DatabaseRegistry : IAsyncDisposable
             }
             finally { _gate.Release(); }
             // All cached pools are in use. Wait within the caller's original deadline.
-            await changed.WaitAsync(ct).ConfigureAwait(false);
+            await changed.WaitAsync(ct);
         }
     }
 
     internal async ValueTask ReleaseAsync(SourceEntry entry)
     {
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync();
         try
         {
             entry.Users--;
@@ -183,7 +183,7 @@ public sealed class DatabaseRegistry : IAsyncDisposable
         while (true)
         {
             Task changed;
-            await _gate.WaitAsync().ConfigureAwait(false);
+            await _gate.WaitAsync();
             try
             {
                 if (!_disposed)
@@ -197,14 +197,14 @@ public sealed class DatabaseRegistry : IAsyncDisposable
                 if (!busy)
                 {
                     foreach (SourceEntry entry in _sources.Values)
-                        await entry.Source.DisposeAsync().ConfigureAwait(false);
+                        await entry.Source.DisposeAsync();
                     _sources.Clear();
                     return;
                 }
                 changed = (_changed ??= new(TaskCreationOptions.RunContinuationsAsynchronously)).Task;
             }
             finally { _gate.Release(); }
-            await changed.ConfigureAwait(false);
+            await changed;
         }
     }
 

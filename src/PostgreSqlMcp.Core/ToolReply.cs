@@ -37,7 +37,7 @@ public static class ToolReply
 
     public static async Task<CallToolResult> Run(string database, Func<Task<object>> action)
     {
-        try { return Success(await action().ConfigureAwait(false), database); }
+        try { return Success(await action(), database); }
         catch (ToolException ex) { return Error(database, ex.Code, ex.Message); }
         catch (PostgresException ex)
         {
@@ -132,7 +132,7 @@ public static class ToolReply
     internal static async Task AddNameSuggestionsAsync(PostgresException ex, SqlSession session, CancellationToken ct)
     {
         if (WrongNamePosition(ex) is { } position && ex.Data[StatementKey] is string statement)
-            ex.Data[NameSuggestionsKey] = await NameSuggestions.FindAsync(session, ex.SqlState, statement, position, ct).ConfigureAwait(false);
+            ex.Data[NameSuggestionsKey] = await NameSuggestions.FindAsync(session, ex.SqlState, statement, position, ct);
     }
 
     private static bool IsDirect(PostgresException ex) => string.IsNullOrEmpty(ex.Where) && string.IsNullOrEmpty(ex.InternalQuery);

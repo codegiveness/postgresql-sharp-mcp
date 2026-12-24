@@ -65,8 +65,8 @@ internal static class NameSuggestions
     public static async Task<object?> FindAsync(SqlSession session, string sqlState, string statement, int position, CancellationToken ct)
     {
         if (sqlState == PostgresErrorCodes.UndefinedColumn)
-            return StatementNames.FindColumn(statement, position) is { } column ? await ColumnsAsync(session, column, ct).ConfigureAwait(false) : null;
-        return StatementNames.FindRelation(statement, position) is { } relation ? await RelationsAsync(session, relation, ct).ConfigureAwait(false) : null;
+            return StatementNames.FindColumn(statement, position) is { } column ? await ColumnsAsync(session, column, ct) : null;
+        return StatementNames.FindRelation(statement, position) is { } relation ? await RelationsAsync(session, relation, ct) : null;
     }
 
     private static async Task<AvailableColumns?> ColumnsAsync(SqlSession session, ColumnReference wrong, CancellationToken ct)
@@ -77,10 +77,10 @@ internal static class NameSuggestions
         command.Parameters.Add(new() { Value = MaxColumnsPerTable + 1 });
         command.Parameters.Add(new() { Value = MaxTables });
         var tables = new List<(string Schema, string Table, List<string> Columns)>();
-        await using (SessionReader result = await session.ExecuteReaderAsync([command], CommandBehavior.Default, ct).ConfigureAwait(false))
+        await using (SessionReader result = await session.ExecuteReaderAsync([command], CommandBehavior.Default, ct))
         {
             int current = 0;
-            while (await result.Reader.ReadAsync(ct).ConfigureAwait(false))
+            while (await result.Reader.ReadAsync(ct))
             {
                 int table = result.Reader.GetInt32(0);
                 if (table != current) tables.Add((result.Reader.GetString(1), result.Reader.GetString(2), []));
@@ -116,8 +116,8 @@ internal static class NameSuggestions
         command.Parameters.Add(new() { Value = MaxCandidates + 1 });
         command.Parameters.Add(new() { Value = wrong.Name });
         var candidates = new List<SimilarRelation>();
-        await using (SessionReader result = await session.ExecuteReaderAsync([command], CommandBehavior.Default, ct).ConfigureAwait(false))
-            while (await result.Reader.ReadAsync(ct).ConfigureAwait(false))
+        await using (SessionReader result = await session.ExecuteReaderAsync([command], CommandBehavior.Default, ct))
+            while (await result.Reader.ReadAsync(ct))
                 candidates.Add(new(result.Reader.GetString(0), result.Reader.GetString(1)));
         bool incomplete = candidates.Count > MaxCandidates;
         return Rank(wrong, candidates, incomplete);
