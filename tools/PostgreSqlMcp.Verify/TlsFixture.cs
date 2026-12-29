@@ -122,7 +122,7 @@ internal sealed class TlsFixture : IAsyncDisposable
         try
         {
             if (attempted)
-                await Processes.RunAsync(new("docker", "rm", "-f", name), expected: started ? 0 : null);
+                await Processes.RunAsync(new("docker", "rm", "-f", "-v", name), expected: started ? 0 : null);
         }
         finally { files.Dispose(); }
     }

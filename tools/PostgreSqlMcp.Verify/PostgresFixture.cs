@@ -156,6 +156,6 @@ internal sealed class PostgresFixture : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         if (attempted)
-            await Processes.RunAsync(new("docker", "rm", "-f", name), expected: started ? 0 : null);
+            await Processes.RunAsync(new("docker", "rm", "-f", "-v", name), expected: started ? 0 : null);
     }
 }
