@@ -19,7 +19,7 @@ internal static partial class Release
     {
         try
         {
-            if (args.Length == 0) throw new InvalidOperationException("Expected validate-tag, required-checks, metadata, context, archives, sbom, github, npm, nuget, or require-secret command.");
+            if (args.Length == 0) throw new InvalidOperationException("Expected validate-tag, required-checks, metadata, context, archives, sbom, github, npm, npm-ready, nuget, or require-secret command.");
             string command = args[0];
             string tag = Environment.GetEnvironmentVariable("RELEASE_TAG") ?? "";
             if (command == "require-secret")
@@ -86,6 +86,14 @@ internal static partial class Release
                     break;
                 case "nuget":
                     await PublishNuGetAsync(root, metadata.Version);
+                    break;
+                case "npm-ready":
+                    using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(1) })
+                    {
+                        if (!await NpmReadiness.PlatformPackagesReadyAsync(http, metadata.NpmName, metadata.Version, Console.Out))
+                            throw new InvalidOperationException($"Do not approve {metadata.NpmName} {metadata.Version} yet: new installs would fail. Run this check again in a few minutes.");
+                    }
+                    Console.WriteLine($"All platform packages can be downloaded. {metadata.NpmName} {metadata.Version} can be approved.");
                     break;
                 default:
                     throw new InvalidOperationException("Unknown release command.");
